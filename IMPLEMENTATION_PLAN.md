@@ -1,6 +1,6 @@
 # Kế hoạch triển khai từng bước
 
-[PROJECT_PLAN.md](PROJECT_PLAN.md) mô tả bài toán và các yêu cầu của VietMentor. Tài liệu này dùng như checklist trong lúc làm. Hiện workspace mới có tài liệu. Các lệnh và đường dẫn bên dưới mô tả những gì cần tạo từ bước đầu.
+[PROJECT_PLAN.md](PROJECT_PLAN.md) mô tả bài toán và các yêu cầu của VietMentor. Tài liệu này dùng như checklist trong lúc làm. Với bước cần kiểm thử thủ công, dừng ở mục **Kiểm tra** và xác nhận kết quả trước khi triển khai bước kế tiếp.
 
 ## Các quyết định để bắt đầu
 
@@ -18,13 +18,13 @@
 
   ```powershell
   npm create vite@latest frontend -- --template react-ts
-  npx @nestjs/cli new backend --package-manager npm --skip-git --skip-install --strict
+  npx @nestjs/cli new backend --package-manager npm --skip-git --skip-install --strict --no-observe --skip-skills
   ```
 
 - [ ] Tạo `package.json` ở thư mục gốc với `private: true` và `workspaces: ["frontend", "backend"]`. Cài dependency ở gốc và commit một `package-lock.json` chung.
 - [ ] Thêm `.gitignore` cho `node_modules`, thư mục build, coverage và file `.env` của hai app. Giữ `.env.example` trong repo. Ghi phiên bản Node vào cấu hình local và CI.
 - [ ] Cấu hình NestJS dùng tiền tố `/api` và tạo `GET /api/health`. Cấu hình Vite proxy `/api` đến cổng của NestJS trong lúc phát triển. React gọi đường dẫn tương đối để dùng được cấu hình này cả local lẫn production.
-- [ ] Đặt chỗ cho các script chạy, build, lint và typecheck ở gốc. Có thể giữ Jest + Supertest từ mẫu NestJS để chạy test backend.
+- [ ] Đặt chỗ cho các script chạy, build, lint và typecheck ở gốc. Dùng Vitest + Supertest từ mẫu NestJS để chạy test backend.
 
 **Kiểm tra.** Hai app chạy local. Mở `/api/health` qua URL của Vite nhận được HTTP 200. Cài lại từ lockfile và build được cả hai app.
 
@@ -98,7 +98,7 @@
 | API integration khi lỗi | Ít nhất có lỗi PDF không đọc được và một lỗi provider. Kiểm tra cả lỗi HTTP và một stream đang chạy phát sinh lỗi nếu phần xử lý hai nhánh khác nhau. |
 | Kiểm tra tay trên UI | Màn 360 px, kéo thả, Markdown, mã lỗi, Retry, Stop, cuộn, sao chép, bàn phím và xóa phiên. Playwright có thể bổ sung sau khi luồng bắt buộc đạt. |
 
-- [ ] Cấu hình các lệnh ở root để có thể chạy `npm ci`, `npm run lint`, `npm run typecheck`, `npm run test:unit` và `npm run test:integration`. Script integration có thể trỏ tới Jest/Supertest của NestJS.
+- [ ] Cấu hình các lệnh ở root để có thể chạy `npm ci`, `npm run lint`, `npm run typecheck`, `npm run test:unit` và `npm run test:integration`. Script integration dùng Vitest và Supertest.
 - [ ] Tạo workflow `.github/workflows/ci.yml` cho `push` và `pull_request`, chạy những lệnh trên. Chạy CI khi môi trường không có Gemini key để kiểm tra stub thật sự độc lập với nhà cung cấp.
 - [ ] Trên GitHub, chọn check của workflow làm check bắt buộc cho `main` và hạn chế push trực tiếp để luồng cập nhật đi qua pull request. Dùng một PR thử trên nhánh phụ, xác nhận check đỏ chặn merge rồi sửa cho xanh.
 

@@ -1,0 +1,22 @@
+{
+  "name": "ai-cv-feedback-chatbot",
+  "private": true,
+  "workspaces": ["frontend", "backend"],
+  "engines": {
+    "node": ">=24 <25"
+  },
+  "overrides": {
+    "@nestjs/cli": {
+      "minimatch": "^11.0.10"
+    }
+  },
+  "scripts": {
+    "dev:frontend": "npm run dev --workspace frontend",
+    "dev:backend": "npm run start:dev --workspace backend",
+    "build": "npm run build --workspaces",
+    "lint": "npm run lint --workspaces",
+    "typecheck": "npm run typecheck --workspaces",
+    "test:unit": "npm run test --workspace backend",
+    "test:integration": "npm run test:e2e --workspace backend"
+  }
+}
