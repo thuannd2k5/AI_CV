@@ -14,17 +14,17 @@
 
 ## Bước 1 — Khởi tạo repo và chạy được hai app
 
-- [ ] Khởi tạo Git ở gốc workspace nếu chưa có repo. Tạo React + TypeScript trong `frontend/` và NestJS + TypeScript trong `backend/`. Có thể dùng các lệnh scaffold dưới đây, chọn bỏ qua cài dependency riêng nếu được hỏi.
+- [x] Khởi tạo Git ở gốc workspace nếu chưa có repo. Tạo React + TypeScript trong `frontend/` và NestJS + TypeScript trong `backend/`. Có thể dùng các lệnh scaffold dưới đây, chọn bỏ qua cài dependency riêng nếu được hỏi.
 
   ```powershell
   npm create vite@latest frontend -- --template react-ts
   npx @nestjs/cli new backend --package-manager npm --skip-git --skip-install --strict --no-observe --skip-skills
   ```
 
-- [ ] Tạo `package.json` ở thư mục gốc với `private: true` và `workspaces: ["frontend", "backend"]`. Cài dependency ở gốc và commit một `package-lock.json` chung.
-- [ ] Thêm `.gitignore` cho `node_modules`, thư mục build, coverage và file `.env` của hai app. Giữ `.env.example` trong repo. Ghi phiên bản Node vào cấu hình local và CI.
-- [ ] Cấu hình NestJS dùng tiền tố `/api` và tạo `GET /api/health`. Cấu hình Vite proxy `/api` đến cổng của NestJS trong lúc phát triển. React gọi đường dẫn tương đối để dùng được cấu hình này cả local lẫn production.
-- [ ] Đặt chỗ cho các script chạy, build, lint và typecheck ở gốc. Dùng Vitest + Supertest từ mẫu NestJS để chạy test backend.
+- [x] Tạo `package.json` ở thư mục gốc với `private: true` và `workspaces: ["frontend", "backend"]`. Cài dependency ở gốc và commit một `package-lock.json` chung.
+- [x] Thêm `.gitignore` cho `node_modules`, thư mục build, coverage và file `.env` của hai app. Giữ `.env.example` trong repo. Ghi phiên bản Node vào cấu hình local để dùng lại trong CI.
+- [x] Cấu hình NestJS dùng tiền tố `/api` và tạo `GET /api/health`. Cấu hình Vite proxy `/api` đến cổng của NestJS trong lúc phát triển. React gọi đường dẫn tương đối để dùng được cấu hình này cả local lẫn production.
+- [x] Đặt chỗ cho các script chạy, build, lint và typecheck ở gốc. Dùng Vitest + Supertest từ mẫu NestJS để chạy test backend.
 
 **Kiểm tra.** Hai app chạy local. Mở `/api/health` qua URL của Vite nhận được HTTP 200. Cài lại từ lockfile và build được cả hai app.
 

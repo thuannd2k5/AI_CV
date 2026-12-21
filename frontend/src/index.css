@@ -21,15 +21,83 @@ h1 {
   line-height: 1.15;
 }
 
-a {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  color: #1f4e83;
-  text-underline-offset: 0.2em;
+.upload-zone {
+  padding: 1.5rem;
+  border: 2px dashed #8a9cb4;
+  border-radius: 0.75rem;
+  background: #fff;
 }
 
-a:focus-visible {
-  outline: 2px solid currentColor;
+.upload-zone h2 {
+  margin: 0;
+  font-size: 1.25rem;
+}
+
+.upload-zone p {
+  margin: 0.5rem 0 1rem;
+}
+
+button {
+  min-height: 44px;
+  padding: 0.5rem 0.9rem;
+  border: 1px solid #1f4e83;
+  border-radius: 0.5rem;
+  background: #1f4e83;
+  color: #fff;
+  font: inherit;
+  cursor: pointer;
+}
+
+.button-secondary {
+  background: #fff;
+  color: #1f4e83;
+  flex-shrink: 0;
+}
+
+button:focus-visible,
+summary:focus-visible {
+  outline: 2px solid #1f4e83;
   outline-offset: 4px;
+}
+
+.upload-file {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  margin-top: 1rem;
+}
+
+.upload-file p {
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.upload-error {
+  color: #9b2020;
+}
+
+progress {
+  width: 100%;
+  accent-color: #1f4e83;
+}
+
+.text-preview {
+  padding: 0 1rem;
+  border: 1px solid #8a9cb4;
+  border-radius: 0.5rem;
+  background: #fff;
+}
+
+.text-preview summary {
+  padding-block: 0.7rem;
+  cursor: pointer;
+}
+
+.text-preview pre {
+  margin-top: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
