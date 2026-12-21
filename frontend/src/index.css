@@ -37,6 +37,11 @@ h1 {
   margin: 0.5rem 0 1rem;
 }
 
+.upload-privacy {
+  color: #42526a;
+  font-size: 0.875rem;
+}
+
 button {
   min-height: 44px;
   padding: 0.5rem 0.9rem;
@@ -109,11 +114,6 @@ progress {
 .review-panel h2 {
   margin: 0;
   font-size: 1.5rem;
-}
-
-.review-panel > p {
-  margin: 0.25rem 0 1rem;
-  color: #42526a;
 }
 
 .review-card {

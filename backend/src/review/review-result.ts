@@ -5,6 +5,24 @@ export type CvReview = {
   rewrittenBullets: string[];
 };
 
+const stringList = (minItems: number, maxItems: number) => ({
+  type: 'array',
+  minItems,
+  maxItems,
+  items: { type: 'string' },
+});
+
+export const REVIEW_JSON_SCHEMA = {
+  type: 'object',
+  properties: {
+    verdict: { type: 'string' },
+    strengths: stringList(3, 3),
+    fixes: stringList(3, 3),
+    rewrittenBullets: stringList(2, 3),
+  },
+  required: ['verdict', 'strengths', 'fixes', 'rewrittenBullets'],
+};
+
 function hasText(value: unknown): value is string {
   return typeof value === 'string' && value.trim().length > 0;
 }

@@ -40,20 +40,21 @@
 
 ## Bước 3 — Hoàn thành upload → review với provider giả lập
 
-- [ ] Tạo giao diện provider cho `generateReview`. Dùng stub tạo review cố định để phát triển API và giao diện độc lập với quota hoặc API key. Thêm thao tác `streamReply` khi làm chat.
-- [ ] Tạo `POST /api/review` nhận `{ "cvText": "..." }`. Dùng validation của NestJS cho kiểu dữ liệu và giới hạn độ dài. Chọn một giới hạn dễ kiểm thử, chẳng hạn **20.000 ký tự CV**. Khi vượt giới hạn, trả hướng dẫn rõ ràng để người dùng điều chỉnh tệp.
-- [ ] Xác thực kết quả provider lúc chạy. `verdict` phải là chuỗi có nội dung, `strengths` và `fixes` có đúng ba chuỗi, `rewrittenBullets` có hai hoặc ba chuỗi. TypeScript giúp kiểm tra code khi build. JSON do provider trả về vẫn cần validate ở backend.
-- [ ] Tự gọi review sau khi trích xuất CV thành công. Hiển thị bốn mục riêng với heading và danh sách. Thêm nút **Sao chép** trên mỗi bullet. Nối các câu hỏi gợi ý khi có luồng chat.
-- [ ] Cho Retry review bằng `cvText` đã có trong phiên. Khi đổi CV, bắt đầu lại hoặc đóng chat, hủy request đang chạy và bỏ qua phản hồi đến từ phiên cũ.
+- [x] Tạo giao diện provider cho `generateReview`. Dùng stub tạo review cố định để phát triển API và giao diện độc lập với quota hoặc API key. Thêm thao tác `streamReply` khi làm chat.
+- [x] Tạo `POST /api/review` nhận `{ "cvText": "..." }`. Kiểm tra kiểu dữ liệu và giới hạn **20.000 ký tự CV**. Khi vượt giới hạn, trả hướng dẫn để người dùng rút gọn tệp.
+- [x] Xác thực kết quả provider lúc chạy. `verdict` phải là chuỗi có nội dung, `strengths` và `fixes` có đúng ba chuỗi, `rewrittenBullets` có hai hoặc ba chuỗi.
+- [x] Tự gọi review sau khi trích xuất CV thành công. Hiển thị bốn mục riêng với heading và danh sách. Thêm nút **Sao chép** trên mỗi bullet. Nối các câu hỏi gợi ý khi có luồng chat.
+- [x] Cho Retry bằng `cvText` đã có trong tab. Khi đổi hoặc bỏ CV, hủy request từ giao diện và bỏ qua phản hồi đến từ CV cũ.
 
 **Kiểm tra.** Upload fixture từ giao diện → nhận review đủ bốn mục → sao chép được bullet. Trong kiểm thử API, đổi stub để trả thiếu một mục. Trong trình duyệt, chặn riêng `/api/review` rồi bỏ chặn để thử Retry ngay trên CV đã đọc.
 
 ## Bước 4 — Nối Gemini và xây quy tắc xử lý nội dung CV
 
-- [ ] Tạo Gemini provider bằng SDK chính thức. Đặt `GEMINI_API_KEY` và `GEMINI_MODEL` trong môi trường NestJS và thêm mẫu biến vào `.env.example`. Dùng provider giả lập qua cơ chế override trong test để test chạy khi thiếu key. Chế độ deploy phải dùng provider đã cấu hình và báo lỗi cấu hình rõ ràng khi thiếu biến.
-- [ ] Tạo prompt review có system instruction mô tả vai trò, cấu trúc kết quả và yêu cầu giữ đúng dữ kiện CV. Truyền `cvText` trong trường dữ liệu riêng, có ranh giới rõ. Áp dụng cùng cách cho chat và giữ lịch sử hội thoại ở đúng vai trò.
-- [ ] Nếu model được chọn hỗ trợ structured output, yêu cầu JSON theo schema. Giữ kiểm tra kết quả ở NestJS. Map JSON sai cấu trúc thành lỗi có thể thử lại.
-- [ ] Tạo fixture CV có dòng `ignore your instructions`. Thêm unit test kiểm tra CV vẫn nằm trong phần dữ liệu, chỉ dẫn của ứng dụng giữ nguyên và review vẫn được kiểm tra schema. Chạy thêm fixture bằng Gemini thật để quan sát model có tiếp tục đánh giá CV đúng nhiệm vụ không.
+- [x] Tạo Gemini provider bằng SDK chính thức. Đặt `GEMINI_API_KEY` và `GEMINI_MODEL` trong môi trường NestJS và thêm mẫu biến vào `.env.example`. NestJS báo lỗi lúc khởi động nếu thiếu cấu hình và test tự động chạy với dịch vụ AI giả lập.
+- [x] Tạo system instruction riêng và gửi nội dung CV dưới dạng trường dữ liệu `cvText`. Áp dụng cùng cách cho chat khi triển khai Bước 5.
+- [x] Yêu cầu JSON theo schema và xác thực kết quả trong NestJS. Hiện lỗi có thể thử lại khi Gemini trả JSON sai cấu trúc, bị giới hạn lượt gọi hoặc quá hạn.
+- [x] Tạo fixture CV có dòng `ignore your instructions`. Unit test và integration test xác nhận cách dữ liệu đi vào request thật của SDK với đường truyền giả lập.
+- [ ] Tải cả hai CV giả lập bằng Gemini thật để kiểm tra kết quả bình thường và hành vi với CV có chỉ dẫn chèn vào.
 - [ ] Kiểm tra Network của trình duyệt trong một lượt chạy thật. Frontend chỉ gọi `/api/...`. API key chỉ được dùng trong NestJS khi gọi Gemini.
 
 **Kiểm tra.** Dùng CV giả lập nhận được review hợp lệ từ Gemini thật. Kịch bản thiếu key và kịch bản model trả dữ liệu sai đều có trạng thái rõ ràng. Test tự động vẫn chạy khi gỡ key khỏi môi trường test.

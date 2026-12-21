@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import request from 'supertest';
 import type { App } from 'supertest/types.js';
 import { AppModule } from '../src/app.module.js';
+import { MockReviewProvider } from '../src/review/mock-review.provider.js';
 import {
   REVIEW_PROVIDER,
   type ReviewProvider,
@@ -17,7 +18,10 @@ describe('CV review API', () => {
   beforeAll(async () => {
     const module = await Test.createTestingModule({
       imports: [AppModule],
-    }).compile();
+    })
+      .overrideProvider(REVIEW_PROVIDER)
+      .useClass(MockReviewProvider)
+      .compile();
     app = module.createNestApplication();
     app.setGlobalPrefix('api');
     await app.init();

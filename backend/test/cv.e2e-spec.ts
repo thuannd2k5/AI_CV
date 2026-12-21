@@ -4,6 +4,8 @@ import { fileURLToPath } from 'node:url';
 import request from 'supertest';
 import type { App } from 'supertest/types.js';
 import { AppModule } from '../src/app.module.js';
+import { MockReviewProvider } from '../src/review/mock-review.provider.js';
+import { REVIEW_PROVIDER } from '../src/review/review.provider.js';
 
 const endpoint = '/api/cv/extract';
 
@@ -15,7 +17,10 @@ describe('CV extraction API', () => {
   let app: INestApplication<App>;
 
   beforeAll(async () => {
-    const module = await Test.createTestingModule({ imports: [AppModule] }).compile();
+    const module = await Test.createTestingModule({ imports: [AppModule] })
+      .overrideProvider(REVIEW_PROVIDER)
+      .useClass(MockReviewProvider)
+      .compile();
     app = module.createNestApplication();
     app.setGlobalPrefix('api');
     await app.init();
@@ -33,8 +38,12 @@ describe('CV extraction API', () => {
       .expect('Cache-Control', 'no-store');
 
     expect(body.text).toContain('Nguyễn Minh An');
-    expect(body.text).toContain('\nDự án mẫu: xây API NestJS và giao diện React.');
-    expect(body.text).toContain('\n\nKỹ năng: TypeScript, kiểm thử API và Git.');
+    expect(body.text).toContain(
+      '\nDự án mẫu: xây API NestJS và giao diện React.',
+    );
+    expect(body.text).toContain(
+      '\n\nKỹ năng: TypeScript, kiểm thử API và Git.',
+    );
   });
 
   it('rejects a request without a file', async () => {

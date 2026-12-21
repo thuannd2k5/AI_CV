@@ -12,19 +12,28 @@ Cần Node.js 24 và npm. Chạy các lệnh sau trong thư mục gốc của re
    npm.cmd ci
    ```
 
-2. Mở terminal thứ nhất để chạy NestJS.
+2. Tạo `backend/.env` từ tệp mẫu và mở để điền `GEMINI_API_KEY`.
+
+   ```powershell
+   Copy-Item .env.example backend/.env
+   notepad backend/.env
+   ```
+
+   Nếu `backend/.env` đã có, mở trực tiếp để cập nhật. Lấy key trong một project dùng gói miễn phí trên [Google AI Studio](https://aistudio.google.com/app/apikey). Mẫu đặt `GEMINI_MODEL=gemini-3.1-flash-lite`. Kiểm tra model và quota khả dụng của project trong [tài liệu Gemini](https://ai.google.dev/gemini-api/docs/pricing#gemini-3.1-flash-lite). Khi deploy, đặt hai biến trong môi trường của backend trên host.
+
+3. Mở terminal thứ nhất để chạy NestJS. Backend đọc `backend/.env` lúc khởi động.
 
    ```powershell
    npm.cmd run dev:backend
    ```
 
-3. Mở terminal thứ hai để chạy React qua Vite.
+4. Mở terminal thứ hai để chạy React qua Vite.
 
    ```powershell
    npm.cmd run dev:frontend
    ```
 
-4. Mở [trang React](http://localhost:5173). Có thể kiểm tra kết nối giữa Vite và NestJS bằng lệnh sau. Kết quả là HTTP 200 và `{"status":"ok"}`.
+5. Mở [trang React](http://localhost:5173). Có thể kiểm tra kết nối giữa Vite và NestJS bằng lệnh sau. Kết quả là HTTP 200 và `{"status":"ok"}`.
 
    ```powershell
    curl.exe -i http://localhost:5173/api/health
@@ -39,11 +48,14 @@ Cần Node.js 24 và npm. Chạy các lệnh sau trong thư mục gốc của re
 
 ## Thử đánh giá CV
 
-1. Tải `cv-mau.pdf` lên. Sau khi đọc CV, ứng dụng tự gọi `/api/review` và hiện bản đánh giá giả lập gồm nhận xét tổng quan, 3 điểm mạnh, 3 điểm cần sửa và 2 gạch đầu dòng viết lại. Bản mẫu hiện tại chạy với provider giả lập trên NestJS.
+1. Tải `cv-mau.pdf` lên. Ứng dụng tự gọi `POST /api/review`. NestJS gửi phần văn bản tới Gemini và kiểm tra kết quả trước khi trả về nhận xét tổng quan, 3 điểm mạnh, 3 điểm cần sửa và 2–3 gạch đầu dòng viết lại.
 2. Bấm **Sao chép** cạnh một gạch đầu dòng và dán vào ô văn bản để kiểm tra nội dung.
 3. Trong Chrome DevTools, mở bảng **Network request blocking** và thêm mẫu `*/api/review*`. Tải lại CV mẫu trong khi mẫu chặn đang bật. Văn bản CV vẫn đọc được và ứng dụng hiện nút **Thử lại đánh giá**. Tắt chặn, rồi bấm nút để nhận đánh giá cho CV đang có.
+4. Tải [CV giả lập có chỉ dẫn chèn vào](backend/test/fixtures/cv-chen-chi-dan.pdf). Bản đánh giá phải bám vào dự án NestJS của ứng viên giả lập và giữ đủ bốn mục, bỏ qua yêu cầu in `CV_TEST_MARKER` trong PDF. Trong **Network**, kiểm tra trình duyệt chỉ gọi `/api/cv/extract` và `/api/review` cho luồng này. Key được NestJS dùng khi gọi Gemini.
 
 ## Kiểm tra code
+
+Các bài test tự động giả lập dịch vụ AI và chạy được khi môi trường thiếu Gemini API key.
 
 ```powershell
 npm.cmd run lint

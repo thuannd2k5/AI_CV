@@ -136,6 +136,10 @@ export function CvUpload() {
       >
         <h2 id="cv-upload-heading">Tải CV lên</h2>
         <p id="cv-upload-hint">Kéo thả một tệp PDF vào đây. Dung lượng tối đa 5 MiB.</p>
+        <p className="upload-privacy">
+          Văn bản CV được gửi tới Gemini để tạo đánh giá. Ứng dụng giữ CV trong tab này
+          đến khi bạn bỏ tệp, tải lại trang hoặc đóng tab.
+        </p>
         <input
           ref={fileInput}
           type="file"

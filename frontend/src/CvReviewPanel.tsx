@@ -21,7 +21,6 @@ export function CvReviewPanel({ review }: { review: CvReview }) {
   return (
     <section className="review-panel" aria-labelledby="review-heading">
       <h2 id="review-heading">Đánh giá CV</h2>
-      <p>Dữ liệu giả lập cho CV mẫu Nguyễn Minh An.</p>
 
       <section className="review-card">
         <h3>Nhận xét tổng quan</h3>
