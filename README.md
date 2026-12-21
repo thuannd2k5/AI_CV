@@ -37,6 +37,12 @@ Cần Node.js 24 và npm. Chạy các lệnh sau trong thư mục gốc của re
 3. Chọn [CV scan giả lập](backend/test/fixtures/cv-scan.pdf). Giao diện phải báo PDF không có lớp văn bản. [CV có mật khẩu](backend/test/fixtures/cv-co-mat-khau.pdf) phải hiện thông báo riêng về mật khẩu. Chọn lại CV mẫu để kiểm tra luồng phục hồi.
 4. Bấm **Bỏ tệp** để xóa tệp và văn bản khỏi màn hình.
 
+## Thử đánh giá CV
+
+1. Tải `cv-mau.pdf` lên. Sau khi đọc CV, ứng dụng tự gọi `/api/review` và hiện bản đánh giá giả lập gồm nhận xét tổng quan, 3 điểm mạnh, 3 điểm cần sửa và 2 gạch đầu dòng viết lại. Bản mẫu hiện tại chạy với provider giả lập trên NestJS.
+2. Bấm **Sao chép** cạnh một gạch đầu dòng và dán vào ô văn bản để kiểm tra nội dung.
+3. Trong Chrome DevTools, mở bảng **Network request blocking** và thêm mẫu `*/api/review*`. Tải lại CV mẫu trong khi mẫu chặn đang bật. Văn bản CV vẫn đọc được và ứng dụng hiện nút **Thử lại đánh giá**. Tắt chặn, rồi bấm nút để nhận đánh giá cho CV đang có.
+
 ## Kiểm tra code
 
 ```powershell

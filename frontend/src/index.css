@@ -101,3 +101,50 @@ progress {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+
+.review-panel {
+  margin-top: 2rem;
+}
+
+.review-panel h2 {
+  margin: 0;
+  font-size: 1.5rem;
+}
+
+.review-panel > p {
+  margin: 0.25rem 0 1rem;
+  color: #42526a;
+}
+
+.review-card {
+  margin-top: 0.75rem;
+  padding: 1rem;
+  border: 1px solid #8a9cb4;
+  border-radius: 0.75rem;
+  background: #fff;
+  overflow-wrap: anywhere;
+}
+
+.review-card h3 {
+  margin: 0;
+  font-size: 1.1rem;
+}
+
+.review-card p,
+.review-card li {
+  margin: 0.5rem 0 0;
+}
+
+.review-card ul,
+.review-card ol {
+  margin: 0;
+  padding-inline-start: 1.4rem;
+}
+
+.rewritten-bullets span {
+  display: block;
+}
+
+.rewritten-bullets button {
+  margin-top: 0.35rem;
+}

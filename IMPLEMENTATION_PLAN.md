@@ -30,23 +30,23 @@
 
 ## Bước 2 — Upload PDF và trích xuất văn bản
 
-- [ ] Tạo module CV và endpoint `POST /api/cv/extract`. Nhận một tệp qua field `file` với `multipart/form-data`, xử lý PDF trong bộ nhớ bằng thư viện đã kiểm tra tương thích với Node đang dùng.
-- [ ] Đặt giới hạn tệp ngay ở middleware nhận upload. Có thể bắt đầu ở **5 MiB**, sau đó chỉnh dựa trên thử nghiệm. Để parser kiểm tra nội dung PDF, vì đuôi tệp và MIME do client gửi có thể sai.
-- [ ] Trả `{ "text": "..." }` khi trích xuất được văn bản. Giữ ngắt dòng cần thiết để model nhận ra các phần trong CV. Map lỗi tệp rỗng, quá lớn, sai định dạng, hỏng, khóa đọc và thiếu lớp văn bản thành thông báo cụ thể. Với PDF scan, hướng dẫn người dùng thử PDF có văn bản hoặc xử lý OCR trước.
-- [ ] Tạo vùng kéo thả và nút chọn tệp. Hiện tên, dung lượng, trạng thái đang đọc và lỗi. Chặn chọn nhiều tệp. Khi người dùng đổi tệp trong lúc đang đọc, hủy request cũ và chỉ áp dụng kết quả của tệp đang chọn.
-- [ ] Tạo một PDF giả lập có tên và thông tin hư cấu, đủ vài dòng kinh nghiệm để dùng lại trong test và video. Kiểm tra thêm với tệp hỏng và PDF chỉ chứa ảnh.
+- [x] Tạo module CV và endpoint `POST /api/cv/extract`. Nhận một tệp qua field `file` với `multipart/form-data`, xử lý PDF trong bộ nhớ bằng thư viện đã kiểm tra tương thích với Node đang dùng.
+- [x] Đặt giới hạn **5 MiB** ở middleware nhận upload. Để parser kiểm tra nội dung PDF, vì đuôi tệp và MIME do client gửi có thể sai.
+- [x] Trả `{ "text": "..." }` khi trích xuất được văn bản. Giữ ngắt dòng cần thiết để model nhận ra các phần trong CV. Map lỗi tệp rỗng, quá lớn, sai định dạng, hỏng, khóa đọc và thiếu lớp văn bản thành thông báo cụ thể. Với PDF scan, hướng dẫn người dùng thử PDF có văn bản hoặc xử lý OCR trước.
+- [x] Tạo vùng kéo thả và nút chọn tệp. Hiện tên, dung lượng, trạng thái đang đọc và lỗi. Chặn chọn nhiều tệp. Khi người dùng đổi tệp trong lúc đang đọc, hủy request cũ và chỉ áp dụng kết quả của tệp đang chọn.
+- [x] Tạo một PDF giả lập có tên và thông tin hư cấu, đủ vài dòng kinh nghiệm để dùng lại trong test và video. Kiểm tra thêm với tệp hỏng và PDF chỉ chứa ảnh.
 
 **Kiểm tra.** Cả kéo thả và nút chọn tệp đưa được CV hợp lệ đến API. File lỗi hiện đúng thông báo và người dùng có thể chọn lại. Network response có văn bản đã đọc. Repo không chứa CV thật.
 
 ## Bước 3 — Hoàn thành upload → review với provider giả lập
 
-- [ ] Tạo một interface provider với hai thao tác `generateReview` và `streamReply`. Ở bước này dùng stub tạo review cố định để phát triển API và giao diện độc lập với quota hoặc API key.
+- [ ] Tạo giao diện provider cho `generateReview`. Dùng stub tạo review cố định để phát triển API và giao diện độc lập với quota hoặc API key. Thêm thao tác `streamReply` khi làm chat.
 - [ ] Tạo `POST /api/review` nhận `{ "cvText": "..." }`. Dùng validation của NestJS cho kiểu dữ liệu và giới hạn độ dài. Chọn một giới hạn dễ kiểm thử, chẳng hạn **20.000 ký tự CV**. Khi vượt giới hạn, trả hướng dẫn rõ ràng để người dùng điều chỉnh tệp.
 - [ ] Xác thực kết quả provider lúc chạy. `verdict` phải là chuỗi có nội dung, `strengths` và `fixes` có đúng ba chuỗi, `rewrittenBullets` có hai hoặc ba chuỗi. TypeScript giúp kiểm tra code khi build. JSON do provider trả về vẫn cần validate ở backend.
-- [ ] Tự gọi review sau khi trích xuất CV thành công. Hiển thị bốn mục riêng với heading và danh sách. Thêm nút **Sao chép** trên mỗi bullet và câu hỏi gợi ý cho bước chat.
+- [ ] Tự gọi review sau khi trích xuất CV thành công. Hiển thị bốn mục riêng với heading và danh sách. Thêm nút **Sao chép** trên mỗi bullet. Nối các câu hỏi gợi ý khi có luồng chat.
 - [ ] Cho Retry review bằng `cvText` đã có trong phiên. Khi đổi CV, bắt đầu lại hoặc đóng chat, hủy request đang chạy và bỏ qua phản hồi đến từ phiên cũ.
 
-**Kiểm tra.** Upload fixture từ giao diện → nhận review đủ bốn mục → sao chép được bullet. Đổi stub để trả thiếu một mục và kiểm tra frontend hiện lỗi, sau đó Retry mà không cần chọn lại PDF.
+**Kiểm tra.** Upload fixture từ giao diện → nhận review đủ bốn mục → sao chép được bullet. Trong kiểm thử API, đổi stub để trả thiếu một mục. Trong trình duyệt, chặn riêng `/api/review` rồi bỏ chặn để thử Retry ngay trên CV đã đọc.
 
 ## Bước 4 — Nối Gemini và xây quy tắc xử lý nội dung CV
 

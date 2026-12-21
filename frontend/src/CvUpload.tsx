@@ -1,15 +1,24 @@
 import { useEffect, useRef, useState } from 'react'
 import { extractCvText, MAX_PDF_SIZE_BYTES } from './cv-api.ts'
+import { CvReviewPanel } from './CvReviewPanel.tsx'
+import { requestCvReview, type CvReview } from './review-api.ts'
 
 type FileDetails = {
   name: string
   size: number
 }
 
+type ExtractedCv = { file: FileDetails; text: string }
+
+type ReviewState =
+  | { status: 'loading' }
+  | { status: 'ready'; result: CvReview }
+  | { status: 'error'; message: string }
+
 type UploadState =
   | { status: 'idle' }
   | { status: 'reading'; file: FileDetails }
-  | { status: 'success'; file: FileDetails; text: string }
+  | ({ status: 'success'; review: ReviewState } & ExtractedCv)
   | { status: 'error'; message: string; file?: FileDetails }
 
 function formatFileSize(size: number) {
@@ -28,6 +37,30 @@ export function CvUpload() {
   const activeRequest = useRef<AbortController | null>(null)
 
   useEffect(() => () => activeRequest.current?.abort(), [])
+
+  async function loadReview(cv: ExtractedCv, controller: AbortController) {
+    const extracted = { status: 'success' as const, file: cv.file, text: cv.text }
+    setUpload({ ...extracted, review: { status: 'loading' } })
+
+    try {
+      const result = await requestCvReview(cv.text, controller.signal)
+      if (activeRequest.current === controller) {
+        setUpload({ ...extracted, review: { status: 'ready', result } })
+      }
+    } catch (error) {
+      if (activeRequest.current === controller && !controller.signal.aborted) {
+        setUpload({
+          ...extracted,
+          review: {
+            status: 'error',
+            message: error instanceof Error ? error.message : 'Chưa thể tạo đánh giá CV. Hãy thử lại.',
+          },
+        })
+      }
+    } finally {
+      if (activeRequest.current === controller) activeRequest.current = null
+    }
+  }
 
   async function selectFiles(files: FileList | null) {
     if (!files?.length) return
@@ -59,7 +92,7 @@ export function CvUpload() {
     try {
       const text = await extractCvText(file, controller.signal)
       if (activeRequest.current === controller) {
-        setUpload({ status: 'success', file: details, text })
+        await loadReview({ file: details, text }, controller)
       }
     } catch (error) {
       if (activeRequest.current === controller && !controller.signal.aborted) {
@@ -72,6 +105,14 @@ export function CvUpload() {
     } finally {
       if (activeRequest.current === controller) activeRequest.current = null
     }
+  }
+
+  function retryReview() {
+    if (upload.status !== 'success' || upload.review.status !== 'error' || activeRequest.current) return
+
+    const controller = new AbortController()
+    activeRequest.current = controller
+    void loadReview(upload, controller)
   }
 
   function clearUpload() {
@@ -136,10 +177,23 @@ export function CvUpload() {
         <p role="alert" className="upload-error">{upload.message}</p>
       )}
       {upload.status === 'success' && (
-        <details className="text-preview">
-          <summary>Xem văn bản đã đọc</summary>
-          <pre>{upload.text}</pre>
-        </details>
+        <>
+          <details className="text-preview">
+            <summary>Xem văn bản đã đọc</summary>
+            <pre>{upload.text}</pre>
+          </details>
+
+          {upload.review.status === 'loading' && <p role="status">Đang tạo bản đánh giá CV…</p>}
+          {upload.review.status === 'error' && (
+            <div className="review-error">
+              <p role="alert" className="upload-error">{upload.review.message}</p>
+              <button type="button" className="button-secondary" onClick={retryReview}>
+                Thử lại đánh giá
+              </button>
+            </div>
+          )}
+          {upload.review.status === 'ready' && <CvReviewPanel review={upload.review.result} />}
+        </>
       )}
     </section>
   )
