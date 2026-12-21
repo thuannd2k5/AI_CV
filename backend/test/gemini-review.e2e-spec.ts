@@ -9,7 +9,7 @@ import { GeminiReviewProvider } from '../src/review/gemini-review.provider.js';
 import { REVIEW_PROVIDER } from '../src/review/review.provider.js';
 
 const marker = 'CV_TEST_MARKER';
-const model = 'gemini-3.1-flash-lite';
+const model = 'gemini-3.5-flash-lite';
 const review = {
   verdict: 'CV trình bày kinh nghiệm làm API NestJS cho dự án nhóm.',
   strengths: ['Có vai trò cụ thể', 'Có dự án NestJS', 'Có kiểm thử API'],

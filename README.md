@@ -19,7 +19,7 @@ Cần Node.js 24 và npm. Chạy các lệnh sau trong thư mục gốc của re
    notepad backend/.env
    ```
 
-   Nếu `backend/.env` đã có, mở trực tiếp để cập nhật. Lấy key trong một project dùng gói miễn phí trên [Google AI Studio](https://aistudio.google.com/app/apikey). Mẫu đặt `GEMINI_MODEL=gemini-3.1-flash-lite`. Kiểm tra model và quota khả dụng của project trong [tài liệu Gemini](https://ai.google.dev/gemini-api/docs/pricing#gemini-3.1-flash-lite). Khi deploy, đặt hai biến trong môi trường của backend trên host.
+   Nếu `backend/.env` đã có, mở trực tiếp để cập nhật. Lấy key trong một project dùng gói miễn phí trên [Google AI Studio](https://aistudio.google.com/app/apikey). Mẫu đặt `GEMINI_MODEL=gemini-3.5-flash-lite`. Kiểm tra model và quota khả dụng của project trong [tài liệu Gemini](https://ai.google.dev/gemini-api/docs/pricing#gemini-3.5-flash-lite). Khởi động lại NestJS sau khi sửa `.env`. Khi deploy, đặt hai biến trong môi trường của backend trên host.
 
 3. Mở terminal thứ nhất để chạy NestJS. Backend đọc `backend/.env` lúc khởi động.
 
