@@ -1,42 +1,9 @@
-import {
-  Body,
-  Controller,
-  HttpException,
-  Inject,
-  Post,
-  Res,
-} from '@nestjs/common';
+import { Body, Controller, Inject, Post, Res } from '@nestjs/common';
 import type { Response } from 'express';
 import { once } from 'node:events';
-import {
-  AI_PROVIDER,
-  AiProviderError,
-  type AiProvider,
-} from '../ai/ai.provider.js';
+import { AI_PROVIDER, type AiProvider } from '../ai/ai.provider.js';
+import { providerApiFailure } from '../ai/provider-failure.js';
 import { parseChatRequest } from './chat-request.js';
-
-function streamError(error: unknown) {
-  if (error instanceof AiProviderError) {
-    if (error.reason === 'timeout') {
-      return {
-        status: 504,
-        code: 'PROVIDER_TIMEOUT',
-        message: 'Gemini phản hồi quá chậm. Hãy thử lại.',
-      };
-    }
-    return {
-      status: 429,
-      code: 'PROVIDER_RATE_LIMIT',
-      message: 'Gemini đang giới hạn lượt gọi. Hãy đợi rồi thử lại.',
-    };
-  }
-
-  return {
-    status: 502,
-    code: 'PROVIDER_ERROR',
-    message: 'Chưa thể hoàn tất câu trả lời. Hãy thử lại.',
-  };
-}
 
 @Controller('chat')
 export class ChatController {
@@ -76,14 +43,13 @@ export class ChatController {
       response.end(JSON.stringify({ type: 'done' }) + '\n');
     } catch (error) {
       if (controller.signal.aborted || response.destroyed) return;
-      const { status, code, message } = streamError(error);
-      const failure = { code, message, retryable: true };
-      if (!response.headersSent) {
-        response.set('Cache-Control', 'no-store');
-        throw new HttpException(failure, status);
-      }
+      const failure = providerApiFailure(
+        error,
+        'Chưa thể hoàn tất câu trả lời. Hãy thử lại.',
+      );
+      if (!response.headersSent) throw failure;
 
-      response.end(JSON.stringify({ type: 'error', ...failure }) + '\n');
+      response.end(JSON.stringify({ type: 'error', ...failure.body }) + '\n');
     } finally {
       response.off('close', disconnect);
     }

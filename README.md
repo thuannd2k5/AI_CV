@@ -62,6 +62,14 @@ Cần Node.js 24 và npm. Chạy các lệnh sau trong thư mục gốc của re
 
 `POST /api/chat/stream` nhận `cvText`, `review`, `question` và tối đa 6 tin nhắn trước đó. Backend stream NDJSON với sự kiện `delta` và kết thúc bằng `done` hoặc `error`. Giao diện giữ toàn bộ phiên trong bộ nhớ của tab.
 
+## Thử phục hồi lỗi và xóa phiên
+
+1. Tải CV và gửi một câu hỏi thành công. Trong DevTools, chặn `*/api/chat/stream*` rồi gửi câu thứ hai. Lỗi xuất hiện ở câu thứ hai và câu trả lời trước vẫn còn. Bỏ chặn, bấm **Thử lại** và kiểm tra câu hỏi chỉ xuất hiện một lần.
+2. Gửi câu hỏi dài, rồi bấm **Đóng chat** ở góc trên. Bấm **Tiếp tục chat** để kiểm tra lịch sử vẫn còn. Mở lại hộp thoại và bấm **Đóng và xóa CV**. Tải một CV giả lập khác và xác nhận lịch sử cũ đã biến mất. Thử lại với nút **Bắt đầu lại** khi Gemini đang trả lời.
+3. Để mô phỏng `429`, `504` và stream bị ngắt mà không dùng quota thật, chạy `npm.cmd run test:unit` và `npm.cmd run test:integration`. Khi Gemini gửi `Retry-After`, giao diện hiển thị đếm ngược trước khi bật nút thử lại. Stream giữ phần đã nhận nếu Gemini ngừng gửi nội dung trong 18 giây hoặc trả lỗi giữa chừng.
+
+API lỗi trả `code`, `message`, `retryable` và `retryAfterSeconds` nếu có. Phản hồi chứa CV hoặc hội thoại đặt `Cache-Control: no-store`. Ứng dụng giữ dữ liệu phiên trong bộ nhớ của tab. NestJS xử lý PDF trong bộ nhớ và gửi văn bản cần thiết tới Gemini.
+
 ## Kiểm tra code
 
 Các bài test tự động giả lập dịch vụ AI và chạy được khi môi trường thiếu Gemini API key.

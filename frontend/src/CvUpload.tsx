@@ -3,6 +3,8 @@ import { extractCvText, MAX_PDF_SIZE_BYTES } from './cv-api.ts'
 import { CvReviewPanel } from './CvReviewPanel.tsx'
 import { requestCvReview, type CvReview } from './review-api.ts'
 import { CvChat } from './CvChat.tsx'
+import { ApiRequestError } from './api-error.ts'
+import { useRetryWait } from './useRetryWait.ts'
 
 type FileDetails = {
   name: string
@@ -14,7 +16,7 @@ type ExtractedCv = { file: FileDetails; text: string }
 type ReviewState =
   | { status: 'loading' }
   | { status: 'ready'; result: CvReview }
-  | { status: 'error'; message: string }
+  | { status: 'error'; error: ApiRequestError }
 
 type UploadState =
   | { status: 'idle' }
@@ -36,8 +38,29 @@ export function CvUpload() {
   const fileInput = useRef<HTMLInputElement>(null)
   const pickButton = useRef<HTMLButtonElement>(null)
   const activeRequest = useRef<AbortController | null>(null)
+  const reviewFailure = upload.status === 'success' && upload.review.status === 'error' ? upload.review.error : undefined
+  const retryWait = useRetryWait(reviewFailure?.retryAt)
 
-  useEffect(() => () => activeRequest.current?.abort(), [])
+  useEffect(() => {
+    function clearSession() {
+      activeRequest.current?.abort()
+      activeRequest.current = null
+      setUpload({ status: 'idle' })
+    }
+
+    function restorePage(event: PageTransitionEvent) {
+      if (event.persisted) clearSession()
+    }
+
+    window.addEventListener('pagehide', clearSession)
+    window.addEventListener('pageshow', restorePage)
+    return () => {
+      window.removeEventListener('pagehide', clearSession)
+      window.removeEventListener('pageshow', restorePage)
+      activeRequest.current?.abort()
+      activeRequest.current = null
+    }
+  }, [])
 
   async function loadReview(cv: ExtractedCv, controller: AbortController) {
     const extracted = { status: 'success' as const, file: cv.file, text: cv.text }
@@ -54,7 +77,7 @@ export function CvUpload() {
           ...extracted,
           review: {
             status: 'error',
-            message: error instanceof Error ? error.message : 'Chưa thể tạo đánh giá CV. Hãy thử lại.',
+            error: error instanceof ApiRequestError ? error : new ApiRequestError('Chưa thể tạo đánh giá CV. Hãy thử lại.'),
           },
         })
       }
@@ -109,7 +132,7 @@ export function CvUpload() {
   }
 
   function retryReview() {
-    if (upload.status !== 'success' || upload.review.status !== 'error' || activeRequest.current) return
+    if (upload.status !== 'success' || !reviewFailure?.retryable || activeRequest.current || (reviewFailure.retryAt ?? 0) > Date.now()) return
 
     const controller = new AbortController()
     activeRequest.current = controller
@@ -158,7 +181,7 @@ export function CvUpload() {
         <p id="cv-upload-hint">Kéo thả một tệp PDF vào đây. Dung lượng tối đa 5 MiB.</p>
         <p className="upload-privacy">
           Văn bản CV được gửi tới Gemini để đánh giá và hỏi đáp. Ứng dụng giữ CV trong tab này
-          đến khi bạn bỏ tệp, tải lại trang hoặc đóng tab.
+          đến khi bạn bỏ tệp, bắt đầu lại, đóng chat hoặc rời trang.
         </p>
         <input
           ref={fileInput}
@@ -208,12 +231,14 @@ export function CvUpload() {
           </details>
 
           {upload.review.status === 'loading' && <p role="status">Đang tạo bản đánh giá CV…</p>}
-          {upload.review.status === 'error' && (
+          {reviewFailure && (
             <div className="review-error">
-              <p role="alert" className="upload-error">{upload.review.message}</p>
-              <button type="button" className="button-secondary" onClick={retryReview}>
-                Thử lại đánh giá
-              </button>
+              <p role="alert" className="upload-error">{reviewFailure.message}</p>
+              {reviewFailure.retryable && (
+                <button type="button" className="button-secondary" onClick={retryReview} disabled={retryWait > 0}>
+                  {retryWait > 0 ? `Thử lại sau ${retryWait} giây` : 'Thử lại đánh giá'}
+                </button>
+              )}
             </div>
           )}
         </>

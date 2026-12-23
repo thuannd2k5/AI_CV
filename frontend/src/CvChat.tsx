@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import Markdown from 'react-markdown'
+import { ApiRequestError } from './api-error.ts'
 import {
-  ChatStreamError,
   MAX_HISTORY_ITEM_LENGTH,
   MAX_HISTORY_MESSAGES,
   MAX_QUESTION_LENGTH,
@@ -9,6 +9,7 @@ import {
   type ChatMessage,
 } from './chat-api.ts'
 import type { CvReview } from './review-api.ts'
+import { useRetryWait } from './useRetryWait.ts'
 
 type ChatTurn = {
   id: number
@@ -16,7 +17,7 @@ type ChatTurn = {
   history: ChatMessage[]
   answer: string
   status: 'pending' | 'done' | 'stopped' | 'error'
-  error?: ChatStreamError
+  error?: ApiRequestError
 }
 
 type Props = {
@@ -49,17 +50,28 @@ export function CvChat({ fileName, fileSize, cvText, review, onReset, children }
   const [draft, setDraft] = useState('')
   const [view, setView] = useState<'review' | 'chat'>('review')
   const [isFollowing, setIsFollowing] = useState(true)
+  const [retryAt, setRetryAt] = useState<number>()
+  const retryWait = useRetryWait(retryAt)
   const viewport = useRef<HTMLDivElement>(null)
+  const closeDialog = useRef<HTMLDialogElement>(null)
   const nextId = useRef(0)
   const activeRequest = useRef<{ id: number; controller: AbortController } | null>(null)
   const followReplies = useRef(true)
   const lastView = useRef(view)
   const pending = turns.some((turn) => turn.status === 'pending')
 
-  useEffect(() => () => {
-    const request = activeRequest.current
-    activeRequest.current = null
-    request?.controller.abort()
+  useEffect(() => {
+    function abortRequest() {
+      const request = activeRequest.current
+      activeRequest.current = null
+      request?.controller.abort()
+    }
+
+    window.addEventListener('pagehide', abortRequest)
+    return () => {
+      window.removeEventListener('pagehide', abortRequest)
+      abortRequest()
+    }
   }, [])
 
   useLayoutEffect(() => {
@@ -91,7 +103,7 @@ export function CvChat({ fileName, fileSize, cvText, review, onReset, children }
   }
 
   async function requestReply(turn: ChatTurn, retry: boolean) {
-    if (activeRequest.current) return
+    if (activeRequest.current || (retryAt ?? 0) > Date.now()) return
 
     const controller = new AbortController()
     activeRequest.current = { id: turn.id, controller }
@@ -115,9 +127,10 @@ export function CvChat({ fileName, fileSize, cvText, review, onReset, children }
       }
     } catch (error) {
       if (activeRequest.current?.controller === controller) {
-        const failure = error instanceof ChatStreamError
+        const failure = error instanceof ApiRequestError
           ? error
-          : new ChatStreamError('Kết nối bị gián đoạn. Hãy thử lại câu hỏi này.')
+          : new ApiRequestError('Kết nối bị gián đoạn. Hãy thử lại câu hỏi này.')
+        if (failure.retryAt) setRetryAt(failure.retryAt)
         patchTurn(turn.id, (current) => ({ ...current, status: 'error', error: failure }))
       }
     } finally {
@@ -127,7 +140,7 @@ export function CvChat({ fileName, fileSize, cvText, review, onReset, children }
 
   function send(value: string) {
     const question = value.trim()
-    if (!question || question.length > MAX_QUESTION_LENGTH || activeRequest.current) return
+    if (!question || question.length > MAX_QUESTION_LENGTH || activeRequest.current || (retryAt ?? 0) > Date.now()) return
 
     setDraft('')
     void requestReply({ id: nextId.current++, question, history: recentMessages(turns), answer: '', status: 'pending' }, false)
@@ -141,11 +154,23 @@ export function CvChat({ fileName, fileSize, cvText, review, onReset, children }
     patchTurn(request.id, (current) => ({ ...current, status: 'stopped' }))
   }
 
+  function endSession() {
+    const request = activeRequest.current
+    activeRequest.current = null
+    request?.controller.abort()
+    onReset()
+  }
+
   return (
     <main className="cv-workspace">
       <header className="cv-workspace-header">
         <h1>CV Feedback</h1>
-        <button type="button" className="button-secondary" onClick={onReset}>Bắt đầu lại</button>
+        <div className="cv-session-actions">
+          <button type="button" className="button-secondary" onClick={endSession}>Bắt đầu lại</button>
+          <button type="button" className="button-secondary cv-close-chat" aria-label="Đóng chat" onClick={() => closeDialog.current?.showModal()}>
+            <span aria-hidden="true">×</span>
+          </button>
+        </div>
       </header>
 
       <aside className="cv-session" aria-label="Phiên CV hiện tại">
@@ -156,11 +181,11 @@ export function CvChat({ fileName, fileSize, cvText, review, onReset, children }
             <button type="button" className="button-secondary" aria-current={view === 'chat' ? 'page' : undefined} onClick={() => setView('chat')}>Hỏi đáp</button>
           </nav>
         </div>
-        <p className="cv-session-privacy">CV và hội thoại được giữ trong tab này. Bắt đầu lại hoặc đóng tab sẽ xóa phiên.</p>
+        <p className="cv-session-privacy">Ứng dụng giữ CV và hội thoại trong tab này. Bắt đầu lại, đóng chat hoặc rời trang sẽ xóa dữ liệu phiên khỏi ứng dụng.</p>
       </aside>
 
       <section className="cv-workspace-body" aria-label="Đánh giá và hỏi đáp CV">
-        <div className="cv-viewport" ref={viewport} onScroll={handleScroll}>
+        <div className="cv-viewport" role="region" aria-label="Nội dung phiên CV" tabIndex={0} ref={viewport} onScroll={handleScroll}>
           {view === 'review' ? children : (
             <section aria-labelledby="cv-chat-heading" className="cv-conversation">
               <h2 id="cv-chat-heading">Hỏi thêm về CV</h2>
@@ -176,8 +201,8 @@ export function CvChat({ fileName, fileSize, cvText, review, onReset, children }
                       <div className="cv-chat-error">
                         <p role="alert">{turn.error?.message}</p>
                         {turn.error?.retryable && (
-                          <button type="button" className="button-secondary" disabled={pending} onClick={() => { void requestReply({ ...turn, answer: '', status: 'pending', error: undefined }, true) }}>
-                            Thử lại
+                          <button type="button" className="button-secondary" disabled={pending || retryWait > 0} onClick={() => { void requestReply({ ...turn, answer: '', status: 'pending', error: undefined }, true) }}>
+                            {retryWait > 0 ? `Thử lại sau ${retryWait} giây` : 'Thử lại'}
                           </button>
                         )}
                       </div>
@@ -219,12 +244,21 @@ export function CvChat({ fileName, fileSize, cvText, review, onReset, children }
             <div className="cv-composer-action">
               {pending
                 ? <button type="button" className="button-secondary" onClick={stop}>Dừng</button>
-                : <button type="submit" disabled={!draft.trim()}>Gửi</button>}
+                : <button type="submit" disabled={!draft.trim() || retryWait > 0}>Gửi</button>}
             </div>
           </form>
           <p className="cv-keyboard-hint">Enter để gửi · Shift+Enter để xuống dòng</p>
         </div>
       </section>
+
+      <dialog className="cv-close-dialog" ref={closeDialog} aria-labelledby="cv-close-title" aria-describedby="cv-close-description">
+        <h2 id="cv-close-title">Đóng chat?</h2>
+        <p id="cv-close-description">CV, bản đánh giá và hội thoại sẽ được xóa khỏi phiên này.</p>
+        <div className="cv-dialog-actions">
+          <button type="button" className="button-secondary" autoFocus onClick={() => closeDialog.current?.close()}>Tiếp tục chat</button>
+          <button type="button" className="cv-confirm-close" onClick={endSession}>Đóng và xóa CV</button>
+        </div>
+      </dialog>
     </main>
   )
 }

@@ -81,11 +81,11 @@
 
 ## Bước 6 — Phục hồi lỗi và kết thúc phiên
 
-- [ ] Chuẩn hóa các mã lỗi của upload, review và chat. Với Gemini `429`, hiện lý do giới hạn và thời gian chờ nếu có `Retry-After`. Với timeout hoặc lỗi tạm thời, giữ lịch sử và hiện **Retry** ở lượt bị lỗi. Quy định timeout hữu hạn và thông báo khi stream không còn dữ liệu.
-- [ ] Retry chat dùng lại câu hỏi và ngữ cảnh của lượt bị lỗi. Cập nhật câu trả lời trong chính lượt đó. Trong lúc một lượt chạy, chỉ mở một request chat từ phiên giao diện và chặn bấm gửi hoặc Retry lặp.
-- [ ] Hiển thị thông báo gần chỗ upload rằng văn bản CV được gửi tới Gemini và app giữ phiên trong tab cho đến khi bắt đầu lại, đóng chat hoặc rời phiên. Khi bắt đầu lại hay đóng chat, hủy upload/review/chat đang chạy, xóa văn bản và lịch sử, rồi trở về màn hình chọn CV.
-- [ ] Kiểm tra API key, prompt đầy đủ và nội dung CV không nằm trong log. Kiểm tra dữ liệu CV không đi vào `localStorage`, `sessionStorage`, cơ chế cache hay thư mục upload trên host. Đặt giới hạn request body phù hợp với đầu vào tiếng Việt và giới hạn dữ liệu do API chấp nhận.
-- [ ] Đo các màn hình chính ở 360 px và desktop. Kiểm tra Markdown có dòng dài, focus qua bàn phím, vùng bấm 44 px, độ tương phản 4,5:1, ô nhập ở dưới và vùng hội thoại cuộn riêng.
+- [x] Chuẩn hóa lỗi upload, review và chat. Chuyển `Retry-After` từ Gemini về giao diện khi có. Giới hạn review **25 giây**, chat **45 giây**, và ngắt chat khi Gemini không gửi thêm nội dung trong **18 giây**.
+- [x] Retry dùng lại câu hỏi và ngữ cảnh của lượt lỗi. Cập nhật chính lượt đó và khóa gửi lặp hoặc thử lại khi request đang chạy.
+- [x] Hiển thị thông báo lưu CV trong tab trước khi upload. **Bắt đầu lại** hoặc xác nhận **Đóng chat** sẽ hủy request và xóa phiên trước khi quay về màn tải PDF. Rời trang hủy request và trang khôi phục từ bộ nhớ điều hướng mở với phiên trống.
+- [x] Che chi tiết lỗi thô từ trình phân tích request và Gemini. Các phản hồi chứa CV dùng `no-store`. Giới hạn JSON **288 KiB** để chứa văn bản Unicode và các ký tự được escape trong giới hạn của từng trường. Tệp PDF được đọc trong bộ nhớ.
+- [x] Kiểm tra trên Chrome ở 360 px và desktop. Markdown dòng dài xuống dòng, vùng nội dung cuộn riêng, ô nhập nằm ở dưới, và thao tác chính có focus cùng vùng bấm tối thiểu 44 px.
 
 **Kiểm tra.** Mô phỏng `429`, timeout và mất stream. Retry giữ các lượt cũ và không nhân đôi câu hỏi. Bấm bắt đầu lại trong lúc đang stream, upload CV khác và xác nhận câu trả lời cũ không xuất hiện trong phiên mới.
 

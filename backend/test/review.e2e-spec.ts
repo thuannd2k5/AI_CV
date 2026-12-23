@@ -50,7 +50,10 @@ describe('CV review API', () => {
       .expect('Cache-Control', 'no-store');
 
     expect(extraction.text).toContain('Nguyễn Minh An');
-    expect(generateReview).toHaveBeenCalledWith(extraction.text);
+    expect(generateReview).toHaveBeenCalledWith(
+      extraction.text,
+      expect.any(AbortSignal),
+    );
     expect(body.verdict).toEqual(expect.any(String));
     expect(body.strengths).toHaveLength(3);
     expect(body.fixes).toHaveLength(3);

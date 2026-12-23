@@ -1,5 +1,6 @@
 import { GoogleGenAI } from '@google/genai';
 import type { INestApplication } from '@nestjs/common';
+import type { NestExpressApplication } from '@nestjs/platform-express';
 import { Test } from '@nestjs/testing';
 import assert from 'node:assert/strict';
 import { fileURLToPath } from 'node:url';
@@ -7,6 +8,8 @@ import request from 'supertest';
 import type { App } from 'supertest/types.js';
 import { AI_PROVIDER } from '../src/ai/ai.provider.js';
 import { GeminiProvider } from '../src/ai/gemini.provider.js';
+import { preserveRetryAfter } from '../src/ai/gemini-fetch.js';
+import { configureHttp } from '../src/http/configure-http.js';
 import { AppModule } from '../src/app.module.js';
 
 const model = 'gemini-3.5-flash-lite';
@@ -60,14 +63,15 @@ describe('chat streaming API', () => {
     const ai = new GoogleGenAI({
       apiKey: 'test-key',
       vertexai: false,
-      httpOptions: { fetch: upstream },
+      httpOptions: { fetch: preserveRetryAfter(upstream) },
     });
     const module = await Test.createTestingModule({ imports: [AppModule] })
       .overrideProvider(AI_PROVIDER)
       .useValue(new GeminiProvider(ai.models, model))
       .compile();
-    app = module.createNestApplication();
-    app.setGlobalPrefix('api');
+    const nest = module.createNestApplication<NestExpressApplication>();
+    configureHttp(nest);
+    app = nest;
     await app.listen(0, '127.0.0.1');
     endpoint = `${await app.getUrl()}/api/chat/stream`;
   });
@@ -221,21 +225,86 @@ describe('chat streaming API', () => {
     expect(upstream).not.toHaveBeenCalled();
   });
 
-  it('returns a structured rate limit error before any delta', async () => {
+  it('returns a structured rate limit error and preserves Retry-After', async () => {
     upstream.mockResolvedValueOnce(
       Response.json(
         { error: { code: 429, message: 'private detail' } },
-        { status: 429 },
+        { status: 429, headers: { 'Retry-After': '30' } },
       ),
     );
     const response = await startChat();
     expect(response.status).toBe(429);
+    expect(response.headers.get('Retry-After')).toBe('30');
     expect(await response.json()).toEqual({
       code: 'PROVIDER_RATE_LIMIT',
       message: 'Gemini đang giới hạn lượt gọi. Hãy đợi rồi thử lại.',
       retryable: true,
+      retryAfterSeconds: 30,
     });
     expect(upstream).toHaveBeenCalledTimes(1);
+  });
+
+  it('returns a structured timeout without exposing upstream details', async () => {
+    upstream.mockResolvedValueOnce(
+      Response.json(
+        { error: { code: 504, message: 'private detail' } },
+        { status: 504 },
+      ),
+    );
+    const response = await startChat();
+    expect(response.status).toBe(504);
+    expect(await response.json()).toEqual({
+      code: 'PROVIDER_TIMEOUT',
+      message: 'Gemini phản hồi quá chậm. Hãy thử lại.',
+      retryable: true,
+    });
+  });
+
+  it('accepts valid Vietnamese and escaped JSON above 100 KiB, but rejects bodies exceeding the byte limit', async () => {
+    upstream.mockImplementationOnce(async () =>
+      fakeStream(
+        new ReadableStream({
+          start(controller) {
+            controller.enqueue(event('Đã đọc được CV.', 'STOP'));
+            controller.close();
+          },
+        }),
+      ),
+    );
+    const vietnamese = 'ệ'.repeat(20_000);
+    const history = Array.from({ length: 6 }, () => ({
+      role: 'assistant',
+      content: '\u0001'.repeat(2000),
+    }));
+    const valid = { ...input, cvText: vietnamese, history };
+    expect(Buffer.byteLength(JSON.stringify(valid))).toBeGreaterThan(
+      100 * 1024,
+    );
+    await request(app.getHttpServer())
+      .post('/api/chat/stream')
+      .send(valid)
+      .expect(200);
+
+    const oversized = await request(app.getHttpServer())
+      .post('/api/chat/stream')
+      .send({ ...valid, padding: 'ệ'.repeat(100_000) })
+      .expect(413);
+    expect(oversized.body.code).toBe('REQUEST_TOO_LARGE');
+    expect(upstream).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not include invalid request content in error responses', async () => {
+    const res = await request(app.getHttpServer())
+      .post('/api/chat/stream')
+      .type('json')
+      .send('{"cvText": "PRIVATE_FIXTURE_TEXT" X}')
+      .expect(400);
+    expect(res.body).toEqual({
+      code: 'INVALID_REQUEST',
+      message: 'Yêu cầu không hợp lệ.',
+      retryable: false,
+    });
+    expect(res.text).not.toContain('PRIVATE_FIXTURE_TEXT');
   });
 
   it.each([undefined, 'MAX_TOKENS'])(
@@ -299,6 +368,40 @@ describe('chat streaming API', () => {
       'Phần đầu.',
     );
     stop.abort();
+    await closed.promise;
+  });
+
+  it('aborts an in-flight Gemini review when the HTTP client disconnects', async () => {
+    const started = deferred<void>();
+    const closed = deferred<void>();
+    upstream.mockImplementationOnce(async (url, options) => {
+      const signal = new Request(url, options).signal;
+      started.resolve();
+      return new Promise<Response>((_, reject) => {
+        signal.addEventListener(
+          'abort',
+          () => {
+            closed.resolve();
+            reject(new Error('Request ended'));
+          },
+          { once: true },
+        );
+      });
+    });
+
+    const stop = new AbortController();
+    const response = fetch(endpoint.replace('/chat/stream', '/review'), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ cvText: 'CV giả lập.' }),
+      signal: AbortSignal.any([stop.signal, AbortSignal.timeout(4_000)]),
+    });
+    const ended = expect(response).rejects.toMatchObject({
+      name: 'AbortError',
+    });
+    await started.promise;
+    stop.abort();
+    await ended;
     await closed.promise;
   });
 });

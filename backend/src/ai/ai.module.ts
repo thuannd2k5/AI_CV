@@ -1,6 +1,7 @@
 import { GoogleGenAI } from '@google/genai';
 import { Module } from '@nestjs/common';
 import { AI_PROVIDER } from './ai.provider.js';
+import { preserveRetryAfter } from './gemini-fetch.js';
 import { GeminiProvider } from './gemini.provider.js';
 
 @Module({
@@ -16,7 +17,11 @@ import { GeminiProvider } from './gemini.provider.js';
           );
         }
 
-        const ai = new GoogleGenAI({ apiKey, vertexai: false });
+        const ai = new GoogleGenAI({
+          apiKey,
+          vertexai: false,
+          httpOptions: { fetch: preserveRetryAfter(fetch) },
+        });
         return new GeminiProvider(ai.models, model);
       },
     },

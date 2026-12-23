@@ -7,6 +7,7 @@ import type { App } from 'supertest/types.js';
 import { AppModule } from '../src/app.module.js';
 import { AI_PROVIDER } from '../src/ai/ai.provider.js';
 import { GeminiProvider } from '../src/ai/gemini.provider.js';
+import { preserveRetryAfter } from '../src/ai/gemini-fetch.js';
 
 const marker = 'CV_TEST_MARKER';
 const model = 'gemini-3.5-flash-lite';
@@ -36,7 +37,7 @@ describe('Gemini review through the NestJS API', () => {
     const sdk = new GoogleGenAI({
       apiKey: 'test-key',
       vertexai: false,
-      httpOptions: { fetch: upstream },
+      httpOptions: { fetch: preserveRetryAfter(upstream) },
     });
     const module = await Test.createTestingModule({ imports: [AppModule] })
       .overrideProvider(AI_PROVIDER)

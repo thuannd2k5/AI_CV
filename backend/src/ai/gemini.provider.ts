@@ -14,6 +14,7 @@ import { AiProviderError, type AiProvider } from './ai.provider.js';
 
 const REVIEW_TIMEOUT_MS = 25_000;
 const CHAT_TIMEOUT_MS = 45_000;
+const STREAM_IDLE_MS = 18_000;
 
 function providerFailure(error: unknown, timeout: AbortSignal): unknown {
   const status = error instanceof ApiError ? error.status : undefined;
@@ -33,10 +34,12 @@ export class GeminiProvider implements AiProvider {
     private readonly model: string,
   ) {}
 
-  async generateReview(cvText: string): Promise<unknown> {
-    const abortSignal = AbortSignal.timeout(REVIEW_TIMEOUT_MS);
+  async generateReview(cvText: string, signal: AbortSignal): Promise<unknown> {
+    const timeout = AbortSignal.timeout(REVIEW_TIMEOUT_MS);
+    const abortSignal = AbortSignal.any([signal, timeout]);
     let response: GenerateContentResponse;
     try {
+      abortSignal.throwIfAborted();
       response = await this.models.generateContent({
         model: this.model,
         contents: reviewContents(cvText),
@@ -49,7 +52,8 @@ export class GeminiProvider implements AiProvider {
         },
       });
     } catch (error) {
-      throw providerFailure(error, abortSignal);
+      if (signal.aborted) throw error;
+      throw providerFailure(error, timeout);
     }
 
     const text = response.text;
@@ -68,7 +72,10 @@ export class GeminiProvider implements AiProvider {
     signal: AbortSignal,
   ): AsyncGenerator<string> {
     const timeout = AbortSignal.timeout(CHAT_TIMEOUT_MS);
-    const abortSignal = AbortSignal.any([signal, timeout]);
+    const idle = new AbortController();
+    const abortSignal = AbortSignal.any([signal, timeout, idle.signal]);
+    const idleTimer = setTimeout(() => idle.abort(), STREAM_IDLE_MS);
+    idleTimer.unref();
     try {
       abortSignal.throwIfAborted();
       const stream = await this.models.generateContentStream({
@@ -86,7 +93,10 @@ export class GeminiProvider implements AiProvider {
       for await (const chunk of stream) {
         abortSignal.throwIfAborted();
         const text = chunk.text;
-        if (text) yield text;
+        if (text) {
+          idleTimer.refresh();
+          yield text;
+        }
 
         const finish = chunk.candidates?.[0]?.finishReason;
         if (finish === 'STOP') completed = true;
@@ -103,7 +113,10 @@ export class GeminiProvider implements AiProvider {
         throw new Error('Gemini closed the stream before completion.');
     } catch (error) {
       if (signal.aborted) throw error;
+      if (idle.signal.aborted) throw new AiProviderError('stream-idle');
       throw providerFailure(error, timeout);
+    } finally {
+      clearTimeout(idleTimer);
     }
   }
 }

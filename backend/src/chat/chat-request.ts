@@ -1,5 +1,5 @@
-import { BadRequestException } from '@nestjs/common';
 import { MAX_CV_TEXT_LENGTH } from '../cv/cv-text.js';
+import { ApiFailure } from '../http/api-failure.js';
 import { isCvReview, type CvReview } from '../review/review-result.js';
 
 const MAX_QUESTION_LENGTH = 1_000;
@@ -16,11 +16,7 @@ export type ChatRequest = {
 };
 
 function invalid(message: string): never {
-  throw new BadRequestException({
-    code: 'INVALID_CHAT_REQUEST',
-    message,
-    retryable: false,
-  });
+  throw new ApiFailure(400, 'INVALID_CHAT_REQUEST', message);
 }
 
 function isChatMessage(value: unknown): value is ChatMessage {
