@@ -9,7 +9,7 @@ import {
 } from '@nestjs/common';
 import { ReviewService } from './review.service.js';
 
-const MAX_CV_TEXT_LENGTH = 20_000;
+import { MAX_CV_TEXT_LENGTH } from '../cv/cv-text.js';
 
 @Controller('review')
 export class ReviewController {

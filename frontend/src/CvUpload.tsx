@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { extractCvText, MAX_PDF_SIZE_BYTES } from './cv-api.ts'
 import { CvReviewPanel } from './CvReviewPanel.tsx'
 import { requestCvReview, type CvReview } from './review-api.ts'
+import { CvChat } from './CvChat.tsx'
 
 type FileDetails = {
   name: string
@@ -119,13 +120,32 @@ export function CvUpload() {
     activeRequest.current?.abort()
     activeRequest.current = null
     setUpload({ status: 'idle' })
-    pickButton.current?.focus()
+    requestAnimationFrame(() => pickButton.current?.focus())
   }
 
   const file = 'file' in upload ? upload.file : undefined
 
+  if (upload.status === 'success' && upload.review.status === 'ready') {
+    return (
+      <CvChat
+        fileName={upload.file.name}
+        fileSize={formatFileSize(upload.file.size)}
+        cvText={upload.text}
+        review={upload.review.result}
+        onReset={clearUpload}
+      >
+        <CvReviewPanel review={upload.review.result} />
+        <details className="text-preview cv-source-preview">
+          <summary>Xem văn bản đã đọc</summary>
+          <pre>{upload.text}</pre>
+        </details>
+      </CvChat>
+    )
+  }
+
   return (
-    <section aria-labelledby="cv-upload-heading">
+    <main className="cv-upload-page" aria-labelledby="cv-upload-heading">
+      <h1>AI CV Feedback Chatbot</h1>
       <div
         className="upload-zone"
         onDragOver={(event) => event.preventDefault()}
@@ -137,7 +157,7 @@ export function CvUpload() {
         <h2 id="cv-upload-heading">Tải CV lên</h2>
         <p id="cv-upload-hint">Kéo thả một tệp PDF vào đây. Dung lượng tối đa 5 MiB.</p>
         <p className="upload-privacy">
-          Văn bản CV được gửi tới Gemini để tạo đánh giá. Ứng dụng giữ CV trong tab này
+          Văn bản CV được gửi tới Gemini để đánh giá và hỏi đáp. Ứng dụng giữ CV trong tab này
           đến khi bạn bỏ tệp, tải lại trang hoặc đóng tab.
         </p>
         <input
@@ -196,9 +216,8 @@ export function CvUpload() {
               </button>
             </div>
           )}
-          {upload.review.status === 'ready' && <CvReviewPanel review={upload.review.result} />}
         </>
       )}
-    </section>
+    </main>
   )
 }

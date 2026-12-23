@@ -54,16 +54,16 @@
 - [x] Tạo system instruction riêng và gửi nội dung CV dưới dạng trường dữ liệu `cvText`. Áp dụng cùng cách cho chat khi triển khai Bước 5.
 - [x] Yêu cầu JSON theo schema và xác thực kết quả trong NestJS. Hiện lỗi có thể thử lại khi Gemini trả JSON sai cấu trúc, bị giới hạn lượt gọi hoặc quá hạn.
 - [x] Tạo fixture CV có dòng `ignore your instructions`. Unit test và integration test xác nhận cách dữ liệu đi vào request thật của SDK với đường truyền giả lập.
-- [ ] Tải cả hai CV giả lập bằng Gemini thật để kiểm tra kết quả bình thường và hành vi với CV có chỉ dẫn chèn vào.
-- [ ] Kiểm tra Network của trình duyệt trong một lượt chạy thật. Frontend chỉ gọi `/api/...`. API key chỉ được dùng trong NestJS khi gọi Gemini.
+- [x] Tải cả hai CV giả lập bằng Gemini thật để kiểm tra kết quả bình thường và hành vi với CV có chỉ dẫn chèn vào.
+- [x] Kiểm tra Network của trình duyệt trong một lượt chạy thật. Frontend chỉ gọi `/api/...`. API key chỉ được dùng trong NestJS khi gọi Gemini.
 
 **Kiểm tra.** Dùng CV giả lập nhận được review hợp lệ từ Gemini thật. Kịch bản thiếu key và kịch bản model trả dữ liệu sai đều có trạng thái rõ ràng. Test tự động vẫn chạy khi gỡ key khỏi môi trường test.
 
 ## Bước 5 — Chat hỏi tiếp và streaming
 
-- [ ] Tạo `POST /api/chat/stream` nhận `{ cvText, review, question, history }`. `review` là bản review có cấu trúc đã hiển thị, giúp Gemini hiểu các câu như “Giải thích điểm cần sửa thứ hai”. Mỗi tin nhắn trong `history` có `role` và `content`. Kiểm tra các trường ở backend rồi giới hạn ngữ cảnh gửi đi. Chẳng hạn bắt đầu với **1.000 ký tự cho câu hỏi** và tối đa **6 tin nhắn gần nhất**, kèm giới hạn tổng độ dài. Giữ lịch sử giao diện trong state để người dùng vẫn xem được toàn bộ phiên.
-- [ ] Ở frontend, chụp lịch sử trước khi thêm câu hỏi mới vào giao diện. Gửi câu hỏi qua `question` và phần trước đó qua `history` để tránh truyền cùng một lượt hai lần. Đặt ID cho lượt đang chạy để gắn các đoạn stream đúng câu trả lời.
-- [ ] Trả `Content-Type: application/x-ndjson`. Ghi một bản ghi JSON trên mỗi dòng. Dùng các dạng sự kiện dưới đây và thêm chính sách `Cache-Control: no-store` cho phản hồi chứa dữ liệu phiên.
+- [x] Tạo `POST /api/chat/stream` nhận `{ cvText, review, question, history }`. `review` là bản review có cấu trúc đã hiển thị, giúp Gemini hiểu các câu như “Giải thích điểm cần sửa thứ hai”. Mỗi tin nhắn trong `history` có `role` và `content`. Backend giới hạn câu hỏi ở **1.000 ký tự** và ngữ cảnh ở **6 tin nhắn gần nhất**, mỗi tin tối đa **2.000 ký tự**. Giao diện vẫn giữ toàn bộ lịch sử trong state.
+- [x] Ở frontend, chụp lịch sử trước khi thêm câu hỏi mới vào giao diện. Gửi câu hỏi qua `question` và phần trước đó qua `history` để tránh truyền cùng một lượt hai lần. Đặt ID cho lượt đang chạy để gắn các đoạn stream đúng câu trả lời.
+- [x] Trả `Content-Type: application/x-ndjson`. Ghi một bản ghi JSON trên mỗi dòng. Dùng các dạng sự kiện dưới đây và thêm chính sách `Cache-Control: no-store` cho phản hồi chứa dữ liệu phiên.
 
   ```jsonl
   {"type":"delta","text":"Bạn có thể làm rõ kết quả "}
@@ -73,9 +73,9 @@
 
   Nếu đã mở stream mà lỗi, gửi một sự kiện kết thúc theo mẫu `{"type":"error","code":"PROVIDER_TIMEOUT","message":"Gemini phản hồi quá chậm.","retryable":true}` nếu kết nối còn mở. Nếu lỗi được phát hiện trước khi gửi header, trả HTTP status và JSON lỗi thông thường. Giữ một dạng lỗi có `code`, `message`, `retryable` và thông tin đợi thử lại khi có.
 
-- [ ] Dùng `response.body` và `TextDecoder` để đọc từng đoạn. Giữ dòng chưa hoàn chỉnh trong bộ đệm vì một chunk mạng có thể chứa nhiều dòng hoặc chỉ một phần dòng. Khi stream kết thúc mà chưa nhận `done` hay `error`, hiện trạng thái kết nối bị ngắt và cho Retry.
-- [ ] Dùng `AbortController` trên React cho **Stop**. Ở NestJS, nghe tín hiệu ngắt kết nối, hủy lời gọi đang chạy đến Gemini nếu SDK hỗ trợ và dọn timer/listener khi hoàn tất. Nếu SDK đã chọn thiếu cơ chế hủy có thể kiểm tra được, dùng transport hỗ trợ `AbortSignal` cho request đó.
-- [ ] Render Markdown từ phần nội dung đã nhận với HTML thô bị tắt. Hiện chỉ báo đang trả lời, hỗ trợ câu hỏi gợi ý, Enter để gửi và Shift+Enter để xuống dòng. Khi người dùng đang cuộn lên, tạm dừng tự cuộn rồi tiếp tục khi họ trở lại cuối.
+- [x] Dùng `response.body` và `TextDecoder` để đọc từng đoạn. Giữ dòng chưa hoàn chỉnh trong bộ đệm vì một chunk mạng có thể chứa nhiều dòng hoặc chỉ một phần dòng. Khi stream kết thúc mà chưa nhận `done` hay `error`, hiện trạng thái kết nối bị ngắt và cho Retry.
+- [x] Dùng `AbortController` trên React cho **Dừng**. NestJS chuyển tín hiệu ngắt kết nối vào `AbortSignal` của SDK. Timeout chat là **45 giây**.
+- [x] Render Markdown từ phần nội dung đã nhận với HTML thô bị tắt. Hiện chỉ báo đang trả lời, hỗ trợ câu hỏi gợi ý, Enter để gửi và Shift+Enter để xuống dòng. Khi người dùng đang cuộn lên, tạm dừng tự cuộn rồi tiếp tục khi họ trở lại cuối.
 
 **Kiểm tra.** Hỏi một thông tin chỉ có trong CV giả lập, rồi hỏi thêm về một điểm trong review. Câu trả lời xuất hiện dần và bám đúng ngữ cảnh của từng câu hỏi. Dừng giữa chừng, giữ được phần đã nhận. Sau đó gửi lượt mới. Thử ngắt kết nối khi stream và kiểm tra giao diện có lỗi tại lượt vừa chạy.
 

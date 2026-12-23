@@ -5,7 +5,7 @@ import request from 'supertest';
 import type { App } from 'supertest/types.js';
 import { AppModule } from '../src/app.module.js';
 import { MockReviewProvider } from '../src/review/mock-review.provider.js';
-import { REVIEW_PROVIDER } from '../src/review/review.provider.js';
+import { AI_PROVIDER } from '../src/ai/ai.provider.js';
 
 const endpoint = '/api/cv/extract';
 
@@ -18,7 +18,7 @@ describe('CV extraction API', () => {
 
   beforeAll(async () => {
     const module = await Test.createTestingModule({ imports: [AppModule] })
-      .overrideProvider(REVIEW_PROVIDER)
+      .overrideProvider(AI_PROVIDER)
       .useClass(MockReviewProvider)
       .compile();
     app = module.createNestApplication();

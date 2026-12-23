@@ -4,7 +4,7 @@ import request from 'supertest';
 import type { App } from 'supertest/types.js';
 import { AppModule } from '../src/app.module.js';
 import { MockReviewProvider } from '../src/review/mock-review.provider.js';
-import { REVIEW_PROVIDER } from '../src/review/review.provider.js';
+import { AI_PROVIDER } from '../src/ai/ai.provider.js';
 
 describe('AppController (e2e)', () => {
   let app: INestApplication<App>;
@@ -13,7 +13,7 @@ describe('AppController (e2e)', () => {
     const moduleFixture = await Test.createTestingModule({
       imports: [AppModule],
     })
-      .overrideProvider(REVIEW_PROVIDER)
+      .overrideProvider(AI_PROVIDER)
       .useClass(MockReviewProvider)
       .compile();
 

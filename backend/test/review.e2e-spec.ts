@@ -5,10 +5,7 @@ import request from 'supertest';
 import type { App } from 'supertest/types.js';
 import { AppModule } from '../src/app.module.js';
 import { MockReviewProvider } from '../src/review/mock-review.provider.js';
-import {
-  REVIEW_PROVIDER,
-  type ReviewProvider,
-} from '../src/review/review.provider.js';
+import { AI_PROVIDER, type AiProvider } from '../src/ai/ai.provider.js';
 
 const endpoint = '/api/review';
 
@@ -19,7 +16,7 @@ describe('CV review API', () => {
     const module = await Test.createTestingModule({
       imports: [AppModule],
     })
-      .overrideProvider(REVIEW_PROVIDER)
+      .overrideProvider(AI_PROVIDER)
       .useClass(MockReviewProvider)
       .compile();
     app = module.createNestApplication();
@@ -43,7 +40,7 @@ describe('CV review API', () => {
       .post('/api/cv/extract')
       .attach('file', fixture)
       .expect(200);
-    const provider = app.get<ReviewProvider>(REVIEW_PROVIDER);
+    const provider = app.get<AiProvider>(AI_PROVIDER);
     const generateReview = vi.spyOn(provider, 'generateReview');
 
     const { body } = await request(app.getHttpServer())
@@ -70,7 +67,7 @@ describe('CV review API', () => {
   });
 
   it('returns a recoverable error when the provider returns an incomplete review', async () => {
-    const provider = app.get<ReviewProvider>(REVIEW_PROVIDER);
+    const provider = app.get<AiProvider>(AI_PROVIDER);
     vi.spyOn(provider, 'generateReview').mockResolvedValueOnce({
       verdict: 'Thiếu các mục khác',
     });
@@ -88,7 +85,7 @@ describe('CV review API', () => {
   });
 
   it('maps provider failures to a retryable message', async () => {
-    const provider = app.get<ReviewProvider>(REVIEW_PROVIDER);
+    const provider = app.get<AiProvider>(AI_PROVIDER);
     vi.spyOn(provider, 'generateReview').mockRejectedValueOnce(
       new Error('Upstream error'),
     );

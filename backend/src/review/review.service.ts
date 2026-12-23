@@ -8,23 +8,21 @@ import {
 } from '@nestjs/common';
 import { isCvReview, type CvReview } from './review-result.js';
 import {
-  REVIEW_PROVIDER,
-  ReviewProviderError,
-  type ReviewProvider,
-} from './review.provider.js';
+  AI_PROVIDER,
+  AiProviderError,
+  type AiProvider,
+} from '../ai/ai.provider.js';
 
 @Injectable()
 export class ReviewService {
-  constructor(
-    @Inject(REVIEW_PROVIDER) private readonly provider: ReviewProvider,
-  ) {}
+  constructor(@Inject(AI_PROVIDER) private readonly provider: AiProvider) {}
 
   async review(cvText: string): Promise<CvReview> {
     let result: unknown;
     try {
       result = await this.provider.generateReview(cvText);
     } catch (error) {
-      if (error instanceof ReviewProviderError) {
+      if (error instanceof AiProviderError) {
         if (error.reason === 'timeout') {
           throw new GatewayTimeoutException(
             'Gemini phản hồi quá chậm. Hãy thử lại.',

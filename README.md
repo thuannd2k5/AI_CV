@@ -42,9 +42,9 @@ Cần Node.js 24 và npm. Chạy các lệnh sau trong thư mục gốc của re
 ## Thử đọc CV
 
 1. Bấm **Chọn tệp PDF** và chọn [CV giả lập có văn bản](backend/test/fixtures/cv-mau.pdf), hoặc kéo tệp vào khung **Tải CV lên**. Ứng dụng nhận một PDF tối đa 5 MiB.
-2. Kiểm tra tên tệp và dung lượng. Khi hiện **Đã đọc văn bản trong CV**, mở **Xem văn bản đã đọc** để kiểm tra tên `Nguyễn Minh An` và phần `Kỹ năng` ở trang hai.
+2. Kiểm tra tên tệp và dung lượng. Mở **Xem văn bản đã đọc** để kiểm tra tên `Nguyễn Minh An` và phần `Kỹ năng` ở trang hai. Khi bản đánh giá đã mở, mục này nằm cuối tab **Đánh giá**.
 3. Chọn [CV scan giả lập](backend/test/fixtures/cv-scan.pdf). Giao diện phải báo PDF không có lớp văn bản. [CV có mật khẩu](backend/test/fixtures/cv-co-mat-khau.pdf) phải hiện thông báo riêng về mật khẩu. Chọn lại CV mẫu để kiểm tra luồng phục hồi.
-4. Bấm **Bỏ tệp** để xóa tệp và văn bản khỏi màn hình.
+4. Bấm **Bỏ tệp** trong màn hình tải lên hoặc **Bắt đầu lại** khi đã có bản đánh giá để xóa dữ liệu phiên.
 
 ## Thử đánh giá CV
 
@@ -52,6 +52,15 @@ Cần Node.js 24 và npm. Chạy các lệnh sau trong thư mục gốc của re
 2. Bấm **Sao chép** cạnh một gạch đầu dòng và dán vào ô văn bản để kiểm tra nội dung.
 3. Trong Chrome DevTools, mở bảng **Network request blocking** và thêm mẫu `*/api/review*`. Tải lại CV mẫu trong khi mẫu chặn đang bật. Văn bản CV vẫn đọc được và ứng dụng hiện nút **Thử lại đánh giá**. Tắt chặn, rồi bấm nút để nhận đánh giá cho CV đang có.
 4. Tải [CV giả lập có chỉ dẫn chèn vào](backend/test/fixtures/cv-chen-chi-dan.pdf). Bản đánh giá phải bám vào dự án NestJS của ứng viên giả lập và giữ đủ bốn mục, bỏ qua yêu cầu in `CV_TEST_MARKER` trong PDF. Trong **Network**, kiểm tra trình duyệt chỉ gọi `/api/cv/extract` và `/api/review` cho luồng này. Key được NestJS dùng khi gọi Gemini.
+
+## Thử hỏi đáp và streaming
+
+1. Tải `cv-mau.pdf` và đợi bản đánh giá. Nhập **Dự án trong CV dùng những công nghệ nào?** rồi bấm Enter. Phản hồi phải nhắc tới NestJS và React. Hỏi tiếp **Giải thích điểm cần sửa thứ hai.** và đối chiếu với mục thứ hai trong tab **Đánh giá**.
+2. Thử một câu hỏi dài hơn, chẳng hạn **Cho tôi ba ví dụ mô tả phần kiểm thử API trong CV.** Khi hiện **Đang trả lời…**, bấm **Dừng**. Phần đã nhận vẫn hiển thị và bạn có thể gửi câu hỏi khác. **Shift+Enter** xuống dòng trong ô nhập.
+3. Trong Chrome DevTools → **Network request blocking**, chặn mẫu `*/api/chat/stream*` rồi gửi một câu hỏi. Lỗi và nút **Thử lại** nằm ở lượt vừa gửi. Tắt chặn và bấm **Thử lại**. Lịch sử vẫn còn và câu hỏi không bị lặp.
+4. Mở chế độ thiết bị và đặt chiều rộng **360 px**. Kiểm tra vùng nội dung cuộn riêng và ô nhập ở dưới. Khi cuộn lên trong lúc có phản hồi dài, nội dung mới tiếp tục nhận nhưng trang giữ vị trí cho đến khi bạn cuộn về cuối hoặc bấm **Xuống cuối**.
+
+`POST /api/chat/stream` nhận `cvText`, `review`, `question` và tối đa 6 tin nhắn trước đó. Backend stream NDJSON với sự kiện `delta` và kết thúc bằng `done` hoặc `error`. Giao diện giữ toàn bộ phiên trong bộ nhớ của tab.
 
 ## Kiểm tra code
 

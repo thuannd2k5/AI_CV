@@ -5,8 +5,8 @@ import { fileURLToPath } from 'node:url';
 import request from 'supertest';
 import type { App } from 'supertest/types.js';
 import { AppModule } from '../src/app.module.js';
-import { GeminiReviewProvider } from '../src/review/gemini-review.provider.js';
-import { REVIEW_PROVIDER } from '../src/review/review.provider.js';
+import { AI_PROVIDER } from '../src/ai/ai.provider.js';
+import { GeminiProvider } from '../src/ai/gemini.provider.js';
 
 const marker = 'CV_TEST_MARKER';
 const model = 'gemini-3.5-flash-lite';
@@ -39,8 +39,8 @@ describe('Gemini review through the NestJS API', () => {
       httpOptions: { fetch: upstream },
     });
     const module = await Test.createTestingModule({ imports: [AppModule] })
-      .overrideProvider(REVIEW_PROVIDER)
-      .useValue(new GeminiReviewProvider(sdk.models, model))
+      .overrideProvider(AI_PROVIDER)
+      .useValue(new GeminiProvider(sdk.models, model))
       .compile();
     app = module.createNestApplication();
     app.setGlobalPrefix('api');

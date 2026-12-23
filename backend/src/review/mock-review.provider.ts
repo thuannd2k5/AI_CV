@@ -1,7 +1,7 @@
 import type { CvReview } from './review-result.js';
-import type { ReviewProvider } from './review.provider.js';
+import type { AiProvider } from '../ai/ai.provider.js';
 
-export class MockReviewProvider implements ReviewProvider {
+export class MockReviewProvider implements Pick<AiProvider, 'generateReview'> {
   generateReview(): Promise<CvReview> {
     return Promise.resolve({
       verdict:
