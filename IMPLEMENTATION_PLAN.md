@@ -99,8 +99,8 @@
 | API integration khi lỗi | Ít nhất có lỗi PDF không đọc được và một lỗi provider. Kiểm tra cả lỗi HTTP và một stream đang chạy phát sinh lỗi nếu phần xử lý hai nhánh khác nhau. |
 | Kiểm tra tay trên UI | Màn 360 px, kéo thả, Markdown, mã lỗi, Retry, Stop, cuộn, sao chép, bàn phím và xóa phiên. Playwright có thể bổ sung sau khi luồng bắt buộc đạt. |
 
-- [ ] Cấu hình các lệnh ở root để có thể chạy `npm ci`, `npm run lint`, `npm run typecheck`, `npm run test:unit` và `npm run test:integration`. Script integration dùng Vitest và Supertest.
-- [ ] Tạo workflow `.github/workflows/ci.yml` cho `push` và `pull_request`, chạy những lệnh trên. Chạy CI khi môi trường không có Gemini key để kiểm tra stub thật sự độc lập với nhà cung cấp.
+- [x] Các lệnh ở root gồm `npm ci`, `npm run lint`, `npm run typecheck`, `npm run test:unit` và `npm run test:integration`. Script integration dùng Vitest và Supertest.
+- [x] Workflow `.github/workflows/ci.yml` chạy các lệnh trên và build cho `push` và `pull_request`. GitHub Actions chạy test bằng AI giả lập và không cần Gemini key.
 - [ ] Trên GitHub, chọn check của workflow làm check bắt buộc cho `main` và hạn chế push trực tiếp để luồng cập nhật đi qua pull request. Dùng một PR thử trên nhánh phụ, xác nhận check đỏ chặn merge rồi sửa cho xanh.
 
 **Kiểm tra.** Clone sạch chạy được các lệnh từ lockfile. PR có test lỗi bị chặn trên GitHub. PR đã sửa hiển thị đủ check thành công.
