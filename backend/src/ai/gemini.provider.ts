@@ -3,6 +3,7 @@ import {
   type GenerateContentResponse,
   type GoogleGenAI,
 } from '@google/genai';
+import { setTimeout as delay } from 'node:timers/promises';
 import { CHAT_SYSTEM_INSTRUCTION, chatContents } from '../chat/chat-prompt.js';
 import type { ChatRequest } from '../chat/chat-request.js';
 import {
@@ -15,6 +16,7 @@ import { AiProviderError, type AiProvider } from './ai.provider.js';
 const REVIEW_TIMEOUT_MS = 25_000;
 const CHAT_TIMEOUT_MS = 45_000;
 const STREAM_IDLE_MS = 18_000;
+const UNAVAILABLE_RETRY_DELAY_MS = 1_000;
 
 function providerFailure(error: unknown, timeout: AbortSignal): unknown {
   const status = error instanceof ApiError ? error.status : undefined;
@@ -22,7 +24,23 @@ function providerFailure(error: unknown, timeout: AbortSignal): unknown {
     return new AiProviderError('timeout');
   }
   if (status === 429) return new AiProviderError('rate-limit');
+  if (status === 503) return new AiProviderError('unavailable');
   return error;
+}
+
+async function retryUnavailable<T>(
+  signal: AbortSignal,
+  request: () => Promise<T>,
+): Promise<T> {
+  try {
+    return await request();
+  } catch (error) {
+    if (!(error instanceof ApiError) || error.status !== 503) throw error;
+  }
+
+  await delay(UNAVAILABLE_RETRY_DELAY_MS, undefined, { signal });
+  signal.throwIfAborted();
+  return request();
 }
 
 export class GeminiProvider implements AiProvider {
@@ -40,17 +58,19 @@ export class GeminiProvider implements AiProvider {
     let response: GenerateContentResponse;
     try {
       abortSignal.throwIfAborted();
-      response = await this.models.generateContent({
-        model: this.model,
-        contents: reviewContents(cvText),
-        config: {
-          systemInstruction: REVIEW_SYSTEM_INSTRUCTION,
-          responseMimeType: 'application/json',
-          responseJsonSchema: REVIEW_JSON_SCHEMA,
-          abortSignal,
-          httpOptions: { retryOptions: { attempts: 1 } },
-        },
-      });
+      response = await retryUnavailable(abortSignal, () =>
+        this.models.generateContent({
+          model: this.model,
+          contents: reviewContents(cvText),
+          config: {
+            systemInstruction: REVIEW_SYSTEM_INSTRUCTION,
+            responseMimeType: 'application/json',
+            responseJsonSchema: REVIEW_JSON_SCHEMA,
+            abortSignal,
+            httpOptions: { retryOptions: { attempts: 1 } },
+          },
+        }),
+      );
     } catch (error) {
       if (signal.aborted) throw error;
       throw providerFailure(error, timeout);
@@ -78,16 +98,18 @@ export class GeminiProvider implements AiProvider {
     idleTimer.unref();
     try {
       abortSignal.throwIfAborted();
-      const stream = await this.models.generateContentStream({
-        model: this.model,
-        contents: chatContents(input),
-        config: {
-          systemInstruction: CHAT_SYSTEM_INSTRUCTION,
-          maxOutputTokens: 1024,
-          abortSignal,
-          httpOptions: { retryOptions: { attempts: 1 } },
-        },
-      });
+      const stream = await retryUnavailable(abortSignal, () =>
+        this.models.generateContentStream({
+          model: this.model,
+          contents: chatContents(input),
+          config: {
+            systemInstruction: CHAT_SYSTEM_INSTRUCTION,
+            maxOutputTokens: 1024,
+            abortSignal,
+            httpOptions: { retryOptions: { attempts: 1 } },
+          },
+        }),
+      );
 
       let completed = false;
       for await (const chunk of stream) {
