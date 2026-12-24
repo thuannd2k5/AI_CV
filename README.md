@@ -41,6 +41,25 @@ Cần Node.js 24 và npm. Chạy các lệnh sau trong thư mục gốc của re
    curl.exe -i http://localhost:5173/api/health
    ```
 
+## Chạy bản production ở local
+
+Sau khi cài dependency và thiết lập `backend/.env`, chạy từ thư mục gốc.
+
+```powershell
+npm.cmd run build
+$env:NODE_ENV = 'production'
+$env:PORT = '3001'
+npm.cmd run start:prod --workspace backend
+```
+
+Mở [ứng dụng](http://localhost:3001/) và [API health](http://localhost:3001/api/health) trên cùng cổng. Dùng CV mẫu để thử tải lên, xem đánh giá và hỏi tiếp trong chat. Khi xong, bấm **Ctrl+C** và chạy `Remove-Item Env:NODE_ENV, Env:PORT` để dọn biến của terminal trước khi quay về chế độ dev.
+
+## Deploy lên Render
+
+Sau khi `render.yaml` có trên `main`, mở [Deploy to Render](https://render.com/deploy?repo=https://github.com/thuannd2k5/AI_CV), đăng nhập và kết nối repo GitHub khi Render yêu cầu. Blueprint tạo một **Web Service** gói **Free** ở Singapore để chạy NestJS và phục vụ React. Điền `GEMINI_API_KEY` trong biểu mẫu của Render, rồi chọn **Deploy Blueprint**. Mẫu đặt sẵn `GEMINI_MODEL`. Nếu project Gemini dùng model khác, cập nhật biến này ở **Environment** của dịch vụ.
+
+Render kiểm tra `/api/health` khi khởi động phiên bản mới. Khi trạng thái chuyển sang **Live**, mở URL `onrender.com` ở đầu trang dịch vụ, kiểm tra `/api/health` và thử đánh giá, hỏi đáp với CV mẫu. Sau mỗi lần merge, Render đợi CI trên `main` xanh rồi tự deploy. Đối chiếu commit trong **Events** của dịch vụ với commit trên GitHub để kiểm tra bản đang chạy.
+
 ## Thử đọc CV
 
 1. Bấm **Chọn tệp PDF** và chọn [CV giả lập có văn bản](backend/test/fixtures/cv-mau.pdf), hoặc kéo tệp vào khung **Tải CV lên**. Ứng dụng nhận một PDF tối đa 5 MiB.
