@@ -4,6 +4,8 @@
 
 Dự án take-home VietMentor sử dụng React, Vite, TypeScript và NestJS. Phạm vi và thiết kế nằm trong [kế hoạch dự án](PROJECT_PLAN.md). Các việc cần làm tiếp nằm trong [kế hoạch triển khai](IMPLEMENTATION_PLAN.md).
 
+[Mở ứng dụng trên Render](https://ai-cv-feedback.onrender.com/)
+
 ## Chạy local
 
 Cần Node.js 24 và npm. Chạy các lệnh sau trong thư mục gốc của repo.
