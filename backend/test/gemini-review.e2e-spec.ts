@@ -120,6 +120,27 @@ describe('Gemini review through the NestJS API', () => {
     expect(upstream).toHaveBeenCalledTimes(2);
   });
 
+  it('grounds CV date comparisons in the current date in Vietnam', async () => {
+    vi.setSystemTime(new Date('2026-12-24T18:00:00Z'));
+    try {
+      upstream.mockResolvedValueOnce(generatedText(JSON.stringify(review)));
+      const cvText = 'Thực tập phát triển API NestJS từ 06/2026 đến 09/2026.';
+      await request(app.getHttpServer())
+        .post('/api/review')
+        .send({ cvText })
+        .expect(200);
+
+      const [url, init] = upstream.mock.calls[0];
+      const outgoing = await new Request(url, init).json();
+      const instruction = outgoing.systemInstruction.parts[0].text;
+      expect(instruction).toContain('Ngày hiện tại theo giờ Việt Nam là 25/12/2026');
+      expect(instruction).toContain('so sánh tới độ chính xác tháng');
+      expect(JSON.parse(outgoing.contents[0].parts[0].text)).toEqual({ cvText });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('retries an unavailable model once and returns the review if it recovers', async () => {
     upstream.mockResolvedValueOnce(
       Response.json({ error: { code: 503 } }, { status: 503 }),
