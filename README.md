@@ -1,5 +1,7 @@
 # AI CV Feedback Chatbot
 
+[![CI trên main](https://github.com/thuannd2k5/AI_CV/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/thuannd2k5/AI_CV/actions/workflows/ci.yml)
+
 Dự án take-home VietMentor sử dụng React, Vite, TypeScript và NestJS. Phạm vi và thiết kế nằm trong [kế hoạch dự án](PROJECT_PLAN.md). Các việc cần làm tiếp nằm trong [kế hoạch triển khai](IMPLEMENTATION_PLAN.md).
 
 ## Chạy local
@@ -81,3 +83,7 @@ npm.cmd run test:unit
 npm.cmd run test:integration
 npm.cmd run build
 ```
+
+GitHub Actions chạy các kiểm tra trên mỗi lần push và khi mở hoặc cập nhật pull request. Workflow dùng phiên bản Node trong `.node-version`, cài bằng `npm ci` và chạy test với AI giả lập.
+
+Để cập nhật `main`, mở pull request và chờ check **checks** trong workflow **CI** thành công.
