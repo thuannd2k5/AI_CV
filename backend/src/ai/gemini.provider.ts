@@ -17,6 +17,21 @@ const REVIEW_TIMEOUT_MS = 25_000;
 const CHAT_TIMEOUT_MS = 45_000;
 const STREAM_IDLE_MS = 18_000;
 const UNAVAILABLE_RETRY_DELAY_MS = 1_000;
+const vietnamDate = new Intl.DateTimeFormat('vi-VN', {
+  timeZone: 'Asia/Ho_Chi_Minh',
+  day: '2-digit',
+  month: '2-digit',
+  year: 'numeric',
+});
+
+function withCurrentDate(instruction: string): string {
+  const today = vietnamDate.format(new Date());
+  return [
+    instruction,
+    `Ngày hiện tại theo giờ Việt Nam là ${today} (ngày/tháng/năm). Dùng ngày này làm mốc khi đánh giá thời gian.`,
+    'Nếu CV chỉ ghi tháng và năm, so sánh tới độ chính xác tháng. Chỉ gọi một mốc là tương lai khi mốc đó sau ngày hoặc tháng tham chiếu ở cùng độ chính xác. Nếu thiếu dữ kiện ngày tháng, hãy hỏi lại thay vì tự suy đoán.',
+  ].join('\n');
+}
 
 function providerFailure(error: unknown, timeout: AbortSignal): unknown {
   const status = error instanceof ApiError ? error.status : undefined;
@@ -55,6 +70,7 @@ export class GeminiProvider implements AiProvider {
   async generateReview(cvText: string, signal: AbortSignal): Promise<unknown> {
     const timeout = AbortSignal.timeout(REVIEW_TIMEOUT_MS);
     const abortSignal = AbortSignal.any([signal, timeout]);
+    const systemInstruction = withCurrentDate(REVIEW_SYSTEM_INSTRUCTION);
     let response: GenerateContentResponse;
     try {
       abortSignal.throwIfAborted();
@@ -63,7 +79,7 @@ export class GeminiProvider implements AiProvider {
           model: this.model,
           contents: reviewContents(cvText),
           config: {
-            systemInstruction: REVIEW_SYSTEM_INSTRUCTION,
+            systemInstruction,
             responseMimeType: 'application/json',
             responseJsonSchema: REVIEW_JSON_SCHEMA,
             abortSignal,
@@ -94,6 +110,7 @@ export class GeminiProvider implements AiProvider {
     const timeout = AbortSignal.timeout(CHAT_TIMEOUT_MS);
     const idle = new AbortController();
     const abortSignal = AbortSignal.any([signal, timeout, idle.signal]);
+    const systemInstruction = withCurrentDate(CHAT_SYSTEM_INSTRUCTION);
     const idleTimer = setTimeout(() => idle.abort(), STREAM_IDLE_MS);
     idleTimer.unref();
     try {
@@ -103,7 +120,7 @@ export class GeminiProvider implements AiProvider {
           model: this.model,
           contents: chatContents(input),
           config: {
-            systemInstruction: CHAT_SYSTEM_INSTRUCTION,
+            systemInstruction,
             maxOutputTokens: 1024,
             abortSignal,
             httpOptions: { retryOptions: { attempts: 1 } },
