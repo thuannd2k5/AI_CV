@@ -1,6 +1,7 @@
 import { NestFactory } from '@nestjs/core';
 import type { NestExpressApplication } from '@nestjs/platform-express';
-import { existsSync } from 'node:fs';
+import express from 'express';
+import { accessSync, existsSync } from 'node:fs';
 import { loadEnvFile } from 'node:process';
 import { fileURLToPath } from 'node:url';
 import { AppModule } from './app.module.js';
@@ -12,6 +13,24 @@ async function bootstrap() {
 
   const app = await NestFactory.create<NestExpressApplication>(AppModule);
   configureHttp(app);
-  await app.listen(process.env.PORT ?? 3000);
+
+  if (process.env.NODE_ENV === 'production') {
+    const frontend = new URL('../../frontend/dist/', import.meta.url);
+    accessSync(fileURLToPath(new URL('index.html', frontend)));
+    const serveFrontend = express.static(fileURLToPath(frontend), {
+      redirect: false,
+    });
+    const frontendMiddleware: express.RequestHandler = (
+      request,
+      response,
+      next,
+    ) => {
+      if (/^\/api(?:\/|$)/i.test(request.path)) return next();
+      serveFrontend(request, response, next);
+    };
+    app.use(frontendMiddleware);
+  }
+
+  await app.listen(Number(process.env.PORT ?? 3000), '0.0.0.0');
 }
 await bootstrap();
