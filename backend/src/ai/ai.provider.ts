@@ -9,7 +9,7 @@ export interface AiProvider {
 
 export class AiProviderError extends Error {
   constructor(
-    readonly reason: 'rate-limit' | 'timeout' | 'stream-idle',
+    readonly reason: 'rate-limit' | 'timeout' | 'stream-idle' | 'unavailable',
     readonly retryAfterSeconds?: number,
   ) {
     super(reason);

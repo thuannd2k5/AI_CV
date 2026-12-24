@@ -109,18 +109,30 @@
 
 - [x] Cấu hình build production để build React và NestJS, sau đó phục vụ thư mục build React từ NestJS. Giữ API dưới `/api`. Đọc `PORT` từ host và lắng nghe trên `0.0.0.0`.
 - [x] Chạy bản production ở local. Đã kiểm tra trang React, asset, `GET /api/health`, tải CV mẫu, đánh giá và chat streaming bằng Gemini thật trên cùng origin.
-- [ ] Kiểm tra host và model còn có lựa chọn miễn phí phù hợp. Tạo dịch vụ kết nối repo, đặt build/start command và biến môi trường. Thiết lập tự deploy khi `main` cập nhật sau merge. Nếu dùng deploy hook, giữ hook trong secret và kích hoạt từ workflow khi check cho `main` thành công.
+- [x] Cấu hình Render Web Service gói Free từ [`render.yaml`](render.yaml) và dùng model có gói miễn phí. Render theo dõi nhánh `main` và deploy sau khi CI thành công.
 - [x] Giao diện mở được ở [URL công khai trên Render](https://ai-cv-feedback.onrender.com/). Đã kiểm tra health check, tải CV giả lập, nhận đánh giá từ Gemini thật và nhận chat theo nhiều đoạn qua HTTP trên Render.
-- [ ] Merge một thay đổi nhỏ qua PR. Xác nhận bản public cập nhật đúng commit mà không cần deploy thủ công.
+- [x] Merge [PR #3](https://github.com/thuannd2k5/AI_CV/pull/3). Sau khi [CI xanh trên `main`](https://github.com/thuannd2k5/AI_CV/actions/runs/51616419817), bản công khai tự cập nhật và vượt qua kiểm thử lại với CV mẫu.
 
 **Kiểm tra.** URL public mở được, gọi model thật thành công và có streaming. Merge vào `main` làm xuất hiện bản mới trên host.
 
 ## Bước 9 — Hoàn thiện repo và nộp bài
 
-- [ ] Viết `README.md` gồm cách chạy local, cấu hình Gemini, kiến trúc, trạng thái CI, URL deploy, quyết định kỹ thuật, đánh đổi và việc sẽ làm tiếp. Cập nhật `.env.example` khớp với code.
-- [ ] Viết `AI_USAGE.md` dựa trên việc thực tế đã làm. Ghi tên công cụ, phần được hỗ trợ và một ví dụ cụ thể có thể giải thích về code hoặc đề xuất AI đã sửa hoặc loại bỏ.
-- [ ] Kiểm tra repo public chỉ có dữ liệu giả lập, không có secret trong các commit và tài liệu đủ cho người mới clone chạy được. Giữ các commit theo từng phần hoàn chỉnh trong quá trình làm.
+- [x] Hoàn thiện [`README.md`](README.md) với hướng dẫn chạy, kiến trúc, CI, URL deploy, quyết định kỹ thuật, đánh đổi và hướng phát triển. [`.env.example`](.env.example) khớp với biến backend đọc.
+- [x] Thêm [`AI_USAGE.md`](AI_USAGE.md) với các công cụ đã dùng, phần được hỗ trợ và ví dụ sửa cách xử lý `Retry-After` từ Gemini.
+- [x] Kiểm tra repo public, các PDF giả lập và lịch sử các commit. Trong lịch sử chỉ có `.env.example` thuộc nhóm tệp `.env`, và không phát hiện mẫu key khi rà. Đã cài, kiểm tra và build từ bộ tệp Git sạch.
 - [ ] Quay video 5–10 phút. Một thứ tự dễ theo dõi là giới thiệu → upload CV và review → hỏi tiếp/Stop/Retry → giải thích đọc PDF, luồng Gemini, CV trong phiên, test và CI → điều sẽ cải thiện. Dùng CV giả lập và một tình huống lỗi có thể trình bày lại được.
 - [ ] Thử mở link repo, URL ứng dụng và link video trong cửa sổ ẩn danh. Gửi lại ba link trong email tuyển dụng khi đã kiểm tra xong.
 
 **Kiểm tra cuối.** Có thể demo trọn luồng trên bản public và giải thích được đường đi của CV, lý do dùng NestJS, cách kiểm tra đầu ra AI, cách dừng stream và cách một test bị lỗi chặn merge.
+
+### Dàn ý video khoảng 7 phút
+
+| Thời lượng | Nội dung |
+| --- | --- |
+| 0:00–0:40 | Giới thiệu bản thân, vị trí ứng tuyển và mục tiêu của app. |
+| 0:40–2:30 | Mở bản Render, tải CV mẫu, xem bốn phần đánh giá, sao chép một gợi ý và hỏi tiếp. |
+| 2:30–3:40 | Demo **Dừng** hoặc tình huống **Thử lại**. Nếu chọn Retry, chặn `*/api/chat/stream*` trong Chrome DevTools sau một lượt hỏi thành công, gửi lượt thứ hai, bỏ chặn và thử lại. |
+| 3:40–5:35 | Giải thích React giữ phiên, NestJS đọc PDF và gọi Gemini, cách tách chỉ dẫn trong CV khỏi system instruction và cách stream từng đoạn. |
+| 5:35–7:00 | Mở GitHub Actions để giải thích test dùng stub, check bắt buộc và tự deploy. Kết thúc bằng một đánh đổi và một việc muốn cải thiện. |
+
+Mở thử bản Render trước khi quay. Dùng CV mẫu và giữ màn hình ở app, code hoặc CI để tránh lộ Gemini key khi chia sẻ.

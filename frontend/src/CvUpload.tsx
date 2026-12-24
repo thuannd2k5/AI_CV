@@ -179,7 +179,8 @@ export function CvUpload() {
       >
         <h2 id="cv-upload-heading">Tải CV lên</h2>
         <p id="cv-upload-hint">Kéo thả một tệp PDF vào đây. Dung lượng tối đa 5 MiB.</p>
-        <p className="upload-privacy">
+        <p className="upload-privacy" id="cv-upload-privacy">
+          Dùng CV mẫu hoặc CV đã bỏ thông tin cá nhân, nhạy cảm và bảo mật.
           Văn bản CV được gửi tới Gemini để đánh giá và hỏi đáp. Ứng dụng giữ CV trong tab này
           đến khi bạn bỏ tệp, bắt đầu lại, đóng chat hoặc rời trang.
         </p>
@@ -196,7 +197,7 @@ export function CvUpload() {
         <button
           ref={pickButton}
           type="button"
-          aria-describedby="cv-upload-hint"
+          aria-describedby="cv-upload-hint cv-upload-privacy"
           onClick={() => fileInput.current?.click()}
         >
           Chọn tệp PDF

@@ -120,14 +120,27 @@ describe('Gemini review through the NestJS API', () => {
     expect(upstream).toHaveBeenCalledTimes(2);
   });
 
+  it('retries an unavailable model once and returns the review if it recovers', async () => {
+    upstream.mockResolvedValueOnce(
+      Response.json({ error: { code: 503 } }, { status: 503 }),
+    );
+    upstream.mockResolvedValueOnce(generatedText(JSON.stringify(review)));
+
+    await request(app.getHttpServer())
+      .post('/api/review')
+      .send({ cvText: 'Xây dựng API NestJS.' })
+      .expect(200, review);
+    expect(upstream).toHaveBeenCalledTimes(2);
+  });
+
   it.each([
-    [429, 429, 'giới hạn lượt gọi'],
-    [504, 504, 'phản hồi quá chậm'],
-    [503, 502, 'Chưa thể tạo đánh giá'],
+    [429, 429, 'giới hạn lượt gọi', 1],
+    [504, 504, 'phản hồi quá chậm', 1],
+    [503, 503, 'Gemini đang quá tải', 2],
   ])(
-    'shows a safe message for upstream HTTP %i without automatic retries',
-    async (upstreamStatus, apiStatus, message) => {
-      upstream.mockResolvedValue(
+    'shows a safe message when upstream keeps returning HTTP %i',
+    async (upstreamStatus, apiStatus, message, attempts) => {
+      upstream.mockImplementation(async () =>
         Response.json(
           {
             error: {
@@ -146,7 +159,7 @@ describe('Gemini review through the NestJS API', () => {
           expect(body.message).toContain(message);
           expect(body.message).not.toContain('internal upstream details');
         });
-      expect(upstream).toHaveBeenCalledTimes(1);
+      expect(upstream).toHaveBeenCalledTimes(attempts);
     },
   );
 });

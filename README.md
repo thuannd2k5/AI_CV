@@ -4,11 +4,44 @@
 
 Dự án take-home VietMentor sử dụng React, Vite, TypeScript và NestJS. Phạm vi và thiết kế nằm trong [kế hoạch dự án](PROJECT_PLAN.md). Các việc cần làm tiếp nằm trong [kế hoạch triển khai](IMPLEMENTATION_PLAN.md).
 
-[Mở ứng dụng trên Render](https://ai-cv-feedback.onrender.com/)
+[Mở ứng dụng trên Render](https://ai-cv-feedback.onrender.com/) · [Tải CV mẫu](backend/test/fixtures/cv-mau.pdf) · [Cách sử dụng AI khi làm bài](AI_USAGE.md)
+
+Tải CV mẫu để nhận đánh giá, rồi hỏi **“Dự án trong CV dùng những công nghệ nào?”**. Lượt mở đầu tiên có thể chậm khi Render Free khởi động lại dịch vụ sau một thời gian không có truy cập.
+
+## Kiến trúc
+
+```mermaid
+flowchart LR
+    Browser["Trình duyệt · React"] -->|"PDF, văn bản CV và câu hỏi"| Server["NestJS · /api"]
+    Server -->|"Văn bản CV và ngữ cảnh"| Gemini["Gemini 3.5 Flash-Lite"]
+    Gemini -->|"JSON đánh giá và luồng văn bản"| Server
+    Server -->|"JSON và NDJSON"| Browser
+```
+
+1. **Đọc PDF.** [`POST /api/cv/extract`](backend/src/cv/cv.controller.ts) nhận tệp tối đa 5 MiB. NestJS dùng PDF.js để trích văn bản trong bộ nhớ và trả thông báo riêng cho PDF hỏng, PDF scan và PDF có mật khẩu.
+2. **Đánh giá.** [`POST /api/review`](backend/src/review/review.controller.ts) gửi văn bản đến Gemini. Backend yêu cầu JSON theo schema rồi kiểm tra lại số mục trước khi hiển thị nhận xét, 3 điểm mạnh, 3 điểm cần sửa và 2–3 gạch đầu dòng viết lại.
+3. **Hỏi đáp.** [`POST /api/chat/stream`](backend/src/chat/chat.controller.ts) gửi kèm văn bản CV, bản đánh giá và tối đa 6 tin nhắn gần nhất. NestJS chuyển phản hồi của Gemini thành NDJSON để React hiển thị từng đoạn `delta`. Luồng kết thúc bằng `done` hoặc `error`. Nút **Dừng** hủy yêu cầu và giữ phần đã nhận.
+
+Khi phát triển, Vite chuyển tiếp `/api` sang NestJS. Trên Render, NestJS phục vụ cả giao diện đã build và API trên cùng một URL HTTPS. Chỉ backend đọc Gemini key từ môi trường.
+
+## Quyết định kỹ thuật và đánh đổi
+
+- **React và NestJS.** Dùng React cho trạng thái phiên và NestJS để tách các phần PDF, đánh giá, chat và Gemini. Interface [`AiProvider`](backend/src/ai/ai.provider.ts) cho phép thay dịch vụ thật bằng stub khi kiểm thử. Một dịch vụ Render giúp dùng chung domain và cấu hình deploy.
+- **Phiên chỉ ở trong tab.** React giữ CV, đánh giá và hội thoại trong bộ nhớ. App xóa phiên khi bỏ tệp, bắt đầu lại, xác nhận đóng chat hoặc rời trang. Backend xử lý PDF trong bộ nhớ, các phản hồi có dữ liệu CV dùng `Cache-Control: no-store`. Thiết kế này giúp bỏ database và đồng nghĩa với việc người dùng mất phiên khi tải lại trang.
+- **Dùng Gemini Free.** Giới hạn độ dài CV và ngữ cảnh chat để giữ yêu cầu gọn. Khi gặp `429`, giao diện hiển thị lỗi tại lượt hỏi và đợi theo `Retry-After` nếu có. Với `503` trước khi nhận phản hồi, backend tự thử lại một lần sau một giây rồi báo Gemini đang quá tải nếu vẫn lỗi. Review có timeout 25 giây, chat có timeout 45 giây và dừng nếu 18 giây liên tục không nhận được văn bản mới. Một provider giúp cấu hình đơn giản, còn quota hoặc sự cố của Gemini có thể làm gián đoạn demo.
+- **Xem nội dung CV là dữ liệu không đáng tin cậy.** Backend đặt quy tắc trong system instruction và truyền CV trong trường JSON riêng. Schema và bước kiểm tra kết quả giúp giữ cấu trúc review. Test gửi [PDF giả lập có chỉ dẫn chèn vào](backend/test/fixtures/cv-chen-chi-dan.pdf) để kiểm tra cách tách dữ liệu khỏi chỉ dẫn. Biện pháp này giảm khả năng CV lái model, và lời đáp vẫn phụ thuộc vào model.
+- **Dữ liệu dùng để demo.** Dùng CV mẫu hoặc CV đã bỏ thông tin cá nhân, nhạy cảm và bảo mật. Văn bản được gửi tới Gemini để xử lý. Vòng đời lưu CV trong tab thuộc ứng dụng, còn việc Google xử lý dữ liệu tuân theo điều khoản của dịch vụ. [Điều khoản Gemini Free](https://ai.google.dev/gemini-api/terms#unpaid-services)
 
 ## Chạy local
 
-Cần Node.js 24 và npm. Chạy các lệnh sau trong thư mục gốc của repo.
+Cần Git, Node.js 24 và npm.
+
+```powershell
+git clone https://github.com/thuannd2k5/AI_CV.git
+cd AI_CV
+```
+
+Các lệnh bên dưới dùng PowerShell trên Windows. Trên macOS hoặc Linux, dùng `npm` và `cp .env.example backend/.env`, rồi chỉnh file bằng trình soạn thảo của bạn.
 
 1. Cài dependency theo lockfile.
 
@@ -89,9 +122,9 @@ Render kiểm tra `/api/health` khi khởi động phiên bản mới. Khi trạ
 
 1. Tải CV và gửi một câu hỏi thành công. Trong DevTools, chặn `*/api/chat/stream*` rồi gửi câu thứ hai. Lỗi xuất hiện ở câu thứ hai và câu trả lời trước vẫn còn. Bỏ chặn, bấm **Thử lại** và kiểm tra câu hỏi chỉ xuất hiện một lần.
 2. Gửi câu hỏi dài, rồi bấm **Đóng chat** ở góc trên. Bấm **Tiếp tục chat** để kiểm tra lịch sử vẫn còn. Mở lại hộp thoại và bấm **Đóng và xóa CV**. Tải một CV giả lập khác và xác nhận lịch sử cũ đã biến mất. Thử lại với nút **Bắt đầu lại** khi Gemini đang trả lời.
-3. Để mô phỏng `429`, `504` và stream bị ngắt mà không dùng quota thật, chạy `npm.cmd run test:unit` và `npm.cmd run test:integration`. Khi Gemini gửi `Retry-After`, giao diện hiển thị đếm ngược trước khi bật nút thử lại. Stream giữ phần đã nhận nếu Gemini ngừng gửi nội dung trong 18 giây hoặc trả lỗi giữa chừng.
+3. Để mô phỏng `429`, `503`, `504` và stream bị ngắt mà không dùng quota thật, chạy `npm.cmd run test:unit` và `npm.cmd run test:integration`. Khi Gemini gửi `Retry-After`, giao diện hiển thị đếm ngược trước khi bật nút thử lại. Stream giữ phần đã nhận nếu Gemini ngừng gửi nội dung trong 18 giây hoặc trả lỗi giữa chừng.
 
-API lỗi trả `code`, `message`, `retryable` và `retryAfterSeconds` nếu có. Phản hồi chứa CV hoặc hội thoại đặt `Cache-Control: no-store`. Ứng dụng giữ dữ liệu phiên trong bộ nhớ của tab. NestJS xử lý PDF trong bộ nhớ và gửi văn bản cần thiết tới Gemini.
+API lỗi trả `code`, `message`, `retryable` và `retryAfterSeconds` nếu có.
 
 ## Kiểm tra code
 
@@ -108,3 +141,9 @@ npm.cmd run build
 GitHub Actions chạy các kiểm tra trên mỗi lần push và khi mở hoặc cập nhật pull request. Workflow dùng phiên bản Node trong `.node-version`, cài bằng `npm ci` và chạy test với AI giả lập.
 
 Để cập nhật `main`, mở pull request và chờ check **checks** trong workflow **CI** thành công.
+
+## Nếu có thêm thời gian
+
+- Đưa một bài Playwright vào CI để kiểm tra luồng tải CV, giữ lịch sử khi thử lại và bố cục trên màn hình 360 px qua trình duyệt.
+- Thu hẹp dữ liệu gửi đến Gemini bằng cách cho người dùng xem và ẩn thông tin trong văn bản trích xuất trước khi đánh giá.
+- Thử một provider miễn phí dự phòng qua `AiProvider` và đo chất lượng trước khi dùng chung cấu trúc review và chat.

@@ -26,6 +26,13 @@ export function providerApiFailure(error: unknown, fallback: string) {
           true,
           error.retryAfterSeconds,
         );
+      case 'unavailable':
+        return new ApiFailure(
+          503,
+          'PROVIDER_UNAVAILABLE',
+          'Gemini đang quá tải. Hãy đợi một chút rồi thử lại.',
+          true,
+        );
     }
   }
 
