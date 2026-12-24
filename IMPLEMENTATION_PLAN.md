@@ -110,7 +110,7 @@
 - [x] Cấu hình build production để build React và NestJS, sau đó phục vụ thư mục build React từ NestJS. Giữ API dưới `/api`. Đọc `PORT` từ host và lắng nghe trên `0.0.0.0`.
 - [x] Chạy bản production ở local. Đã kiểm tra trang React, asset, `GET /api/health`, tải CV mẫu, đánh giá và chat streaming bằng Gemini thật trên cùng origin.
 - [ ] Kiểm tra host và model còn có lựa chọn miễn phí phù hợp. Tạo dịch vụ kết nối repo, đặt build/start command và biến môi trường. Thiết lập tự deploy khi `main` cập nhật sau merge. Nếu dùng deploy hook, giữ hook trong secret và kích hoạt từ workflow khi check cho `main` thành công.
-- [ ] Mở URL công khai từ trình duyệt khác. Chạy luồng với CV giả lập và Gemini thật. Xác nhận phản hồi xuất hiện theo từng đoạn trên host. Nếu reverse proxy đệm toàn bộ phản hồi, kiểm tra lại cấu hình streaming của host trước khi chốt demo.
+- [x] Giao diện mở được ở [URL công khai trên Render](https://ai-cv-feedback.onrender.com/). Đã kiểm tra health check, tải CV giả lập, nhận đánh giá từ Gemini thật và nhận chat theo nhiều đoạn qua HTTP trên Render.
 - [ ] Merge một thay đổi nhỏ qua PR. Xác nhận bản public cập nhật đúng commit mà không cần deploy thủ công.
 
 **Kiểm tra.** URL public mở được, gọi model thật thành công và có streaming. Merge vào `main` làm xuất hiện bản mới trên host.
